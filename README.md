@@ -7,6 +7,8 @@ Erkennt unter Windows, ob das Headset **Astro A50 (Gen 5)** in der Ladestation l
 | in der Ladestation | Realtek USB Audio |
 | draußen | A50 Voice |
 
+Solange das Headset draußen ist, steht der Akkustand in Prozent neben der Uhr (ab 20 % rot).
+
 Der Status wird direkt per USB von der Station gelesen, G HUB ist nicht nötig. Antwortet die Station nicht (kommt nach einem PC-Neustart vor), wird ihr USB-Anschluss automatisch neu verbunden.
 
 ## Voraussetzungen
@@ -46,6 +48,7 @@ Danach `start.bat` ausführen oder neu anmelden.
 |---|---|
 | `a50-dock.js` | Hauptprogramm (`--once` fragt einmal ab, `--stop` beendet es) |
 | `a50-status.ps1` | liest Akku- und Dock-Status von der Station |
+| `a50-tray.ps1` | zeigt den Akkustand neben der Uhr an |
 | `set-audio.ps1` | setzt das Windows-Standardausgabegerät |
 | `station-neu-verbinden.ps1` | verbindet den USB-Anschluss der Station neu |
 | `install-reconnect.ps1` | richtet das Neuverbinden ein |

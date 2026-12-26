@@ -1,6 +1,7 @@
 // Erkennt, ob das Astro A50 (Gen 5) in der Ladestation liegt.
 // Den Status liest a50-status.ps1 direkt von der Ladestation, G HUB wird nicht gebraucht.
 // Windows-Standardausgabegerät: draußen AUDIO_OUT, in der Station AUDIO_DOCK.
+// Solange das Headset draußen ist, zeigt a50-tray.ps1 den Akkustand neben der Uhr an.
 //
 //   node a50-dock.js          dauerhaft überwachen
 //   node a50-dock.js --once   einmal abfragen, ohne umzuschalten (Exit-Code 0 = Station, 1 = nicht, 2 = unbekannt)
@@ -35,6 +36,8 @@ let lastLine = '';
 let lastDocked = null;
 let reconnects = 0;
 let lastReconnect = 0;
+let tray = null;
+let trayValue = 'hide';
 
 function log(text) {
   const line = `[${new Date().toLocaleString('de-DE')}] ${text}`;
@@ -63,6 +66,28 @@ function switchAudio(docked, retries = AUDIO_RETRIES) {
   });
 }
 
+function startTray() {
+  const script = path.join(__dirname, 'a50-tray.ps1');
+  const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script];
+  tray = spawn('powershell.exe', args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
+
+  let lastError = '';
+  tray.stderr.on('data', (data) => (lastError = (lastError + data).slice(-500)));
+  tray.on('error', (err) => (lastError = err.message));
+  tray.stdin.on('error', () => {}); // close folgt
+  tray.on('close', () => {
+    log(`Akkuanzeige beendet, neuer Versuch. ${lastError.trim()}`.trim());
+    setTimeout(startTray, 10_000);
+  });
+  tray.stdin.write(trayValue + '\n');
+}
+
+function setTray(value) {
+  if (value === trayValue) return;
+  trayValue = value;
+  if (tray?.stdin.writable) tray.stdin.write(value + '\n');
+}
+
 function report(state, detail) {
   // Nur bei Zustandswechsel oder neuem Detail (z. B. Akkustand) ausgeben.
   const line = `${TEXT[state]} (${detail})`;
@@ -71,10 +96,12 @@ function report(state, detail) {
     log(line);
   }
   if (once) process.exit(EXIT[state]);
+  if (state === 'unknown') setTray('hide');
 }
 
 function evaluate(percent, docked) {
   report(docked ? 'dock' : 'out', `Akku ${percent} %`);
+  setTray(docked ? 'hide' : String(percent));
 
   // Nur beim Wechsel (und beim Start) umschalten, damit eine spätere Auswahl von Hand bestehen bleibt.
   if (!once && docked !== lastDocked) switchAudio(docked);
@@ -141,6 +168,7 @@ if (process.argv.includes('--stop')) {
   });
   lock.listen(PIPE, () => {
     log('A50-Überwachung gestartet');
+    startTray();
     connect();
   });
 }
