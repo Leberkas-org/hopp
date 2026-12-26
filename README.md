@@ -7,7 +7,7 @@ Erkennt unter Windows, ob das Headset **Astro A50 (Gen 5)** in der Ladestation l
 | in der Ladestation | Realtek USB Audio |
 | draußen | A50 Voice |
 
-Solange das Headset draußen ist, steht der Akkustand in Prozent links in der Taskleiste (ab 20 % rot).
+Solange das Headset draußen ist, steht der Akkustand in Prozent links in der Taskleiste (ab 20 % rot). Ein Klick darauf öffnet die Farbauswahl: Schwarz, Rot, Gelb, Blau oder Pink.
 
 Der Status wird direkt per USB von der Station gelesen, G HUB ist nicht nötig. Antwortet die Station nicht (kommt nach einem PC-Neustart vor), wird ihr USB-Anschluss automatisch neu verbunden.
 

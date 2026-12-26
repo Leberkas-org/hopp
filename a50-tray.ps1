@@ -5,7 +5,8 @@
 # Endet, sobald die Eingabe geschlossen wird, also zusammen mit dem Hauptprogramm.
 #
 # Windows 11 erlaubt links keine eigenen Symbole. Deshalb liegt ein kleines durchsichtiges Fenster
-# ueber der Taskleiste. Klicks gehen hindurch, und bei Vollbild (Spiele, Videos) blendet es sich aus.
+# ueber der Taskleiste. Bei Vollbild (Spiele, Videos) blendet es sich aus.
+# Ein Klick darauf oeffnet die Farbauswahl, gespeichert wird sie in a50-farbe.txt.
 $ErrorActionPreference = 'Stop'
 
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
@@ -44,13 +45,48 @@ public class A50Tray : Form {
     [DllImport("user32.dll", SetLastError = true)]
     static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dst, ref PT pos, ref PT size, IntPtr src, ref PT srcPos, int key, ref BLEND blend, int flags);
 
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+
+    static readonly string[] ColorNames = { "Schwarz", "Rot", "Gelb", "Blau", "Pink" };
+    static readonly Color[] Colors = {
+        Color.FromArgb(26, 26, 26), Color.FromArgb(220, 0, 0), Color.FromArgb(240, 180, 0),
+        Color.FromArgb(0, 90, 220), Color.FromArgb(240, 30, 150)
+    };
+
+    readonly string colorFile;
+    readonly ContextMenuStrip menu = new ContextMenuStrip();
+    int colorIndex = -1; // -1 = noch nichts gewaehlt, passend zur Taskleiste
     int percent = -1; // -1 = ausgeblendet
     string drawn = "";
 
-    A50Tray() {
+    A50Tray(string file) {
+        colorFile = file;
+        try { colorIndex = Array.IndexOf(ColorNames, File.ReadAllText(file).Trim()); } catch (IOException) { }
+        for (int i = 0; i < ColorNames.Length; i++) {
+            int index = i;
+            var swatch = new Bitmap(16, 16);
+            using (var g = Graphics.FromImage(swatch))
+            using (var brush = new SolidBrush(Colors[i])) g.FillRectangle(brush, 1, 1, 14, 14);
+            menu.Items.Add(ColorNames[i], swatch, delegate { ChooseColor(index); });
+        }
+        Cursor = Cursors.Hand;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
+    }
+
+    void ChooseColor(int index) {
+        colorIndex = index;
+        try { File.WriteAllText(colorFile, ColorNames[index]); }
+        catch (IOException) { } catch (UnauthorizedAccessException) { } // Farbe gilt dann bis zum Neustart
+        Refresh(null, null);
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e) {
+        base.OnMouseUp(e);
+        for (int i = 0; i < menu.Items.Count; i++) ((ToolStripMenuItem)menu.Items[i]).Checked = i == colorIndex;
+        SetForegroundWindow(Handle); // sonst schliesst das Menue nicht bei einem Klick daneben
+        menu.Show(new Point(Left, Top), ToolStripDropDownDirection.AboveRight);
     }
 
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -58,8 +94,8 @@ public class A50Tray : Form {
     protected override CreateParams CreateParams {
         get {
             var p = base.CreateParams;
-            // LAYERED | TRANSPARENT (Klicks durchlassen) | TOOLWINDOW (nicht in Alt+Tab) | NOACTIVATE | TOPMOST
-            p.ExStyle |= 0x80000 | 0x20 | 0x80 | 0x8000000 | 0x8;
+            // LAYERED | TOOLWINDOW (nicht in Alt+Tab) | NOACTIVATE | TOPMOST
+            p.ExStyle |= 0x80000 | 0x80 | 0x8000000 | 0x8;
             return p;
         }
     }
@@ -84,6 +120,7 @@ public class A50Tray : Form {
 
     void Draw(int x, int top, int height, float scale, bool light) {
         Color color = percent <= LowPercent ? (light ? Color.FromArgb(196, 0, 0) : Color.FromArgb(255, 110, 110))
+                                            : colorIndex >= 0 ? Colors[colorIndex]
                                             : (light ? Color.FromArgb(26, 26, 26) : Color.White);
         int width = (int)(90 * scale);
         using (var bmp = new Bitmap(width, height, PixelFormat.Format32bppPArgb)) {
@@ -92,6 +129,7 @@ public class A50Tray : Form {
             using (var font = new Font("Segoe UI Semibold", 15 * scale, GraphicsUnit.Pixel))
             using (var brush = new SolidBrush(color))
             using (var format = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center }) {
+                g.Clear(Color.FromArgb(1, 128, 128, 128)); // fast unsichtbar, aber dadurch ueberall anklickbar
                 g.TextRenderingHint = TextRenderingHint.AntiAlias;
                 g.DrawString("\uE7F6", icon, brush, new RectangleF(0, 0, 26 * scale, height), format);
                 g.DrawString(percent + " %", font, brush, new RectangleF(26 * scale, 0, width - 26 * scale, height), format);
@@ -115,16 +153,17 @@ public class A50Tray : Form {
         float scale = GetDpiForWindow(bar) / 96f;
         bool light = LightTaskbar();
         int x = r.L + (int)(MarginLeft * scale);
-        string state = string.Join("|", percent, light, x, r.T, r.B, scale);
+        string state = string.Join("|", percent, colorIndex, light, x, r.T, r.B, scale);
         if (state != drawn) { Draw(x, r.T, r.B - r.T, scale, light); drawn = state; }
         if (!Visible) Show();
+        if (menu.Visible) return;
         // Die Taskleiste holt sich den Vordergrund immer wieder, deshalb regelmaessig darueberlegen.
         SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10); // NOSIZE | NOMOVE | NOACTIVATE
     }
 
-    public static void Run() {
+    public static void Run(string colorFile) {
         SetProcessDPIAware();
-        var form = new A50Tray();
+        var form = new A50Tray(colorFile);
         IntPtr force = form.Handle; // Handle anlegen, damit BeginInvoke funktioniert
         var timer = new System.Windows.Forms.Timer { Interval = 300 };
         timer.Tick += form.Refresh;
@@ -148,4 +187,4 @@ public class A50Tray : Form {
 }
 '@
 
-[A50Tray]::Run()
+[A50Tray]::Run((Join-Path $PSScriptRoot 'a50-farbe.txt'))
