@@ -1,103 +1,145 @@
-# Zeigt den Akkustand des A50 als Zahl neben der Uhr an.
+# Zeigt den Akkustand des A50 links in der Taskleiste an.
 # Wird von a50-dock.js gestartet und ueber die Standardeingabe gesteuert, je Zeile ein Befehl:
-#   93      Symbol mit 93 % anzeigen
-#   hide    Symbol ausblenden
+#   93      93 % anzeigen
+#   hide    Anzeige ausblenden
 # Endet, sobald die Eingabe geschlossen wird, also zusammen mit dem Hauptprogramm.
+#
+# Windows 11 erlaubt links keine eigenen Symbole. Deshalb liegt ein kleines durchsichtiges Fenster
+# ueber der Taskleiste. Klicks gehen hindurch, und bei Vollbild (Spiele, Videos) blendet es sich aus.
 $ErrorActionPreference = 'Stop'
 
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-public static class A50Tray {
+public class A50Tray : Form {
     const int LowPercent = 20;
-    const string TipPrefix = "A50 Akku";
+    const int MarginLeft = 14; // Abstand vom linken Rand bei 100 % Skalierung
+
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+    [StructLayout(LayoutKind.Sequential)] struct PT { public int X, Y; public PT(int x, int y) { X = x; Y = y; } }
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] struct BLEND { public byte Op, Flags, Alpha, Format; }
 
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
-    [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr handle);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string name);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int max);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint flags);
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+    [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dst, ref PT pos, ref PT size, IntPtr src, ref PT srcPos, int key, ref BLEND blend, int flags);
 
-    static NotifyIcon tray;
-    static IntPtr iconHandle = IntPtr.Zero;
+    int percent = -1; // -1 = ausgeblendet
+    string drawn = "";
+
+    A50Tray() {
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.Manual;
+    }
+
+    protected override bool ShowWithoutActivation { get { return true; } }
+
+    protected override CreateParams CreateParams {
+        get {
+            var p = base.CreateParams;
+            // LAYERED | TRANSPARENT (Klicks durchlassen) | TOOLWINDOW (nicht in Alt+Tab) | NOACTIVATE | TOPMOST
+            p.ExStyle |= 0x80000 | 0x20 | 0x80 | 0x8000000 | 0x8;
+            return p;
+        }
+    }
 
     static bool LightTaskbar() {
         object v = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0);
         return v is int && (int)v == 1;
     }
 
-    static IntPtr Render(int percent) {
-        int size = SystemInformation.SmallIconSize.Width;
-        Color color = percent <= LowPercent ? Color.FromArgb(255, 80, 80) : LightTaskbar() ? Color.Black : Color.White;
-        string text = percent.ToString();
-        using (var bmp = new Bitmap(size, size))
-        using (var g = Graphics.FromImage(bmp))
-        using (var font = new Font("Segoe UI", size * (text.Length > 2 ? 0.56f : 0.8f), FontStyle.Bold, GraphicsUnit.Pixel))
-        using (var brush = new SolidBrush(color)) {
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            SizeF s = g.MeasureString(text, font, PointF.Empty, StringFormat.GenericTypographic);
-            g.DrawString(text, font, brush, (size - s.Width) / 2, (size - s.Height) / 2, StringFormat.GenericTypographic);
-            return bmp.GetHicon();
-        }
+    static bool FullscreenOnPrimary() {
+        IntPtr h = GetForegroundWindow();
+        RECT r;
+        if (h == IntPtr.Zero || !GetWindowRect(h, out r)) return false;
+        var name = new StringBuilder(64);
+        GetClassName(h, name, 64);
+        string c = name.ToString();
+        if (c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd") return false; // Desktop und Taskleiste
+        if (c == "XamlExplorerHostIslandWindow" || c == "Windows.UI.Core.CoreWindow") return false; // Alt+Tab, Startmenue
+        Rectangle s = Screen.PrimaryScreen.Bounds;
+        return r.L <= s.Left && r.T <= s.Top && r.R >= s.Right && r.B >= s.Bottom;
     }
 
-    // Windows 11 versteckt neue Symbole hinter dem Pfeil. Einmalig sichtbar schalten;
-    // hat der Benutzer selbst etwas eingestellt (Wert vorhanden), bleibt das so.
-    static bool Promote() {
-        using (var root = Registry.CurrentUser.OpenSubKey(@"Control Panel\NotifyIconSettings")) {
-            if (root == null) return false;
-            foreach (string name in root.GetSubKeyNames()) {
-                using (var key = root.OpenSubKey(name, true)) {
-                    string exe = key.GetValue("ExecutablePath") as string ?? "";
-                    string tip = key.GetValue("InitialTooltip") as string ?? "";
-                    if (!exe.EndsWith("powershell.exe", StringComparison.OrdinalIgnoreCase) || !tip.StartsWith(TipPrefix)) continue;
-                    if (key.GetValue("IsPromoted") == null) key.SetValue("IsPromoted", 1, RegistryValueKind.DWord);
-                    return true;
-                }
+    void Draw(int x, int top, int height, float scale, bool light) {
+        Color color = percent <= LowPercent ? (light ? Color.FromArgb(196, 0, 0) : Color.FromArgb(255, 110, 110))
+                                            : (light ? Color.FromArgb(26, 26, 26) : Color.White);
+        int width = (int)(90 * scale);
+        using (var bmp = new Bitmap(width, height, PixelFormat.Format32bppPArgb)) {
+            using (var g = Graphics.FromImage(bmp))
+            using (var icon = new Font("Segoe Fluent Icons", 18 * scale, GraphicsUnit.Pixel))
+            using (var font = new Font("Segoe UI Semibold", 15 * scale, GraphicsUnit.Pixel))
+            using (var brush = new SolidBrush(color))
+            using (var format = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center }) {
+                g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                g.DrawString("\uE7F6", icon, brush, new RectangleF(0, 0, 26 * scale, height), format);
+                g.DrawString(percent + " %", font, brush, new RectangleF(26 * scale, 0, width - 26 * scale, height), format);
             }
+            IntPtr screen = GetDC(IntPtr.Zero), dc = CreateCompatibleDC(screen);
+            IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(dc, hbmp);
+            var pos = new PT(x, top); var size = new PT(width, height); var zero = new PT(0, 0);
+            var blend = new BLEND { Op = 0, Flags = 0, Alpha = 255, Format = 1 };
+            UpdateLayeredWindow(Handle, screen, ref pos, ref size, dc, ref zero, 0, ref blend, 2);
+            SelectObject(dc, old); DeleteObject(hbmp); DeleteDC(dc); ReleaseDC(IntPtr.Zero, screen);
         }
-        return false;
     }
 
-    static void Handle(string line) {
-        int percent;
-        if (!int.TryParse(line, out percent)) { tray.Visible = false; return; }
-        IntPtr old = iconHandle;
-        iconHandle = Render(percent);
-        tray.Icon = Icon.FromHandle(iconHandle);
-        tray.Text = TipPrefix + ": " + percent + " %";
-        tray.Visible = true;
-        if (old != IntPtr.Zero) DestroyIcon(old);
+    void Refresh(object sender, EventArgs e) {
+        IntPtr bar = FindWindow("Shell_TrayWnd", null);
+        RECT r;
+        if (percent < 0 || bar == IntPtr.Zero || !GetWindowRect(bar, out r) || FullscreenOnPrimary()) {
+            if (Visible) Hide();
+            return;
+        }
+        float scale = GetDpiForWindow(bar) / 96f;
+        bool light = LightTaskbar();
+        int x = r.L + (int)(MarginLeft * scale);
+        string state = string.Join("|", percent, light, x, r.T, r.B, scale);
+        if (state != drawn) { Draw(x, r.T, r.B - r.T, scale, light); drawn = state; }
+        if (!Visible) Show();
+        // Die Taskleiste holt sich den Vordergrund immer wieder, deshalb regelmaessig darueberlegen.
+        SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10); // NOSIZE | NOMOVE | NOACTIVATE
     }
 
     public static void Run() {
         SetProcessDPIAware();
-        var ui = new Control();
-        ui.CreateControl();
-        IntPtr force = ui.Handle; // Handle anlegen, damit BeginInvoke funktioniert
-        tray = new NotifyIcon();
-
-        int tries = 0;
-        var promote = new System.Windows.Forms.Timer { Interval = 2000 };
-        promote.Tick += delegate {
-            if (!tray.Visible) return;
-            try { if (Promote() || ++tries >= 10) promote.Stop(); } catch { promote.Stop(); }
-        };
-        promote.Start();
+        var form = new A50Tray();
+        IntPtr force = form.Handle; // Handle anlegen, damit BeginInvoke funktioniert
+        var timer = new System.Windows.Forms.Timer { Interval = 300 };
+        timer.Tick += form.Refresh;
+        timer.Start();
 
         var reader = new Thread(delegate () {
             using (var input = new StreamReader(Console.OpenStandardInput())) {
                 string line;
                 while ((line = input.ReadLine()) != null) {
-                    string value = line.Trim();
-                    ui.BeginInvoke((Action)delegate { Handle(value); });
+                    int value;
+                    if (!int.TryParse(line.Trim(), out value)) value = -1;
+                    form.BeginInvoke((Action)delegate { form.percent = value; form.Refresh(null, null); });
                 }
             }
-            ui.BeginInvoke((Action)delegate { tray.Visible = false; tray.Dispose(); Application.ExitThread(); });
+            form.BeginInvoke((Action)delegate { form.Hide(); Application.ExitThread(); });
         });
         reader.IsBackground = true;
         reader.Start();

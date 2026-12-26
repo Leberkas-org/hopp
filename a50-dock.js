@@ -1,7 +1,7 @@
 // Erkennt, ob das Astro A50 (Gen 5) in der Ladestation liegt.
 // Den Status liest a50-status.ps1 direkt von der Ladestation, G HUB wird nicht gebraucht.
 // Windows-Standardausgabegerät: draußen AUDIO_OUT, in der Station AUDIO_DOCK.
-// Solange das Headset draußen ist, zeigt a50-tray.ps1 den Akkustand neben der Uhr an.
+// Solange das Headset draußen ist, zeigt a50-tray.ps1 den Akkustand links in der Taskleiste an.
 //
 //   node a50-dock.js          dauerhaft überwachen
 //   node a50-dock.js --once   einmal abfragen, ohne umzuschalten (Exit-Code 0 = Station, 1 = nicht, 2 = unbekannt)
