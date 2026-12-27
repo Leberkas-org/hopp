@@ -16,8 +16,8 @@ using Path = Avalonia.Controls.Shapes.Path;
 namespace Hopp.Ui;
 
 /// <summary>
-/// Auswahl über der Taskleiste, wie die Lautstärke von Windows. Links verbindet das Logo die beiden
-/// Ausgabegeräte, der Punkt springt zum gerade benutzten. Jede Änderung wird sofort gespeichert.
+/// Selection above the taskbar, like the Windows volume control. On the left the logo connects the two
+/// output devices; the dot jumps to the one in use. Every change is saved immediately.
 /// </summary>
 internal sealed class FlyoutWindow : Window
 {
@@ -78,10 +78,10 @@ internal sealed class FlyoutWindow : Window
         SizeChanged += (_, _) => Place();
     }
 
-    /// <summary>Klick auf das Symbol im Infobereich.</summary>
+    /// <summary>Click on the icon in the notification area.</summary>
     public void Toggle()
     {
-        // Der Klick hat das offene Fenster eben schon über Deactivated geschlossen.
+        // The click has just closed the open window through Deactivated.
         if (IsVisible || DateTime.UtcNow - _closed < TimeSpan.FromMilliseconds(300)) Dismiss();
         else Open();
     }
@@ -92,7 +92,7 @@ internal sealed class FlyoutWindow : Window
         {
             _devices = _outputs.List();
         }
-        catch (Exception e) // COM meldet Fehler mit vielen verschiedenen Ausnahmen.
+        catch (Exception e) // COM reports errors with many different exceptions.
         {
             _log.Write(Language.Text($"Ausgabegeräte nicht lesbar: {e.Message}", $"Output devices not readable: {e.Message}"));
         }
@@ -103,7 +103,7 @@ internal sealed class FlyoutWindow : Window
         Build();
         Place();
         Show();
-        // Windows lässt ein Hintergrundprogramm nicht immer nach vorn, dieser Wechsel hilft.
+        // Windows does not always let a background program come to the front; this toggle helps.
         Topmost = false;
         Topmost = true;
         Activate();
@@ -132,7 +132,7 @@ internal sealed class FlyoutWindow : Window
 
     private void Build()
     {
-        // Die Beschriftungen bleiben bestehen und müssen vorher aus dem alten Inhalt heraus.
+        // The labels are kept and must be removed from the old content first.
         foreach (var label in (Control[])[_inUseLabel, _notInUseLabel, _problem]) (label.Parent as Panel)?.Children.Remove(label);
         _inUseLabel.Foreground = _notInUseLabel.Foreground = _colors.Sub;
         _problem.Foreground = _colors.Ink;
@@ -152,7 +152,7 @@ internal sealed class FlyoutWindow : Window
         var autostart = Toggle(_autostart.IsOn, on =>
         {
             _autostart.Set(on);
-            Build(); // zeigt den tatsächlichen Zustand, falls Windows die Änderung ablehnt
+            Build(); // shows the actual state in case Windows rejects the change
         });
 
         Content = new Border
@@ -179,7 +179,7 @@ internal sealed class FlyoutWindow : Window
             },
         };
         ShowState();
-        // Erst jetzt, sonst springt der Punkt bei jedem Neuaufbau.
+        // Only now, otherwise the dot jumps on every rebuild.
         _ball.Transitions =
         [
             new TransformOperationsTransition
@@ -207,7 +207,7 @@ internal sealed class FlyoutWindow : Window
             : "translateY(0px)");
     }
 
-    /// <summary>Das Logo hochkant: Bügel und zwei Ringe, dazu der springende Punkt.</summary>
+    /// <summary>The logo upright: headband and two rings, plus the jumping dot.</summary>
     private Canvas Rail(double distance)
     {
         const double x = 36, y = SoundRow / 2.0;
@@ -334,13 +334,13 @@ internal sealed class FlyoutWindow : Window
     private StackPanel ColorDots(string? selected)
     {
         var dots = new StackPanel { Orientation = Orientation.Horizontal };
-        // Automatisch richtet sich nach der Taskleiste.
+        // Automatic follows the taskbar.
         dots.Children.Add(Dot(Language.Text("Automatisch", "Automatic"), null, new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
             GradientStops = { new GradientStop(Colors.White, 0.5), new GradientStop(Color.FromRgb(26, 26, 26), 0.5) },
         }, selected is null));
-        foreach (var (name, english, color) in BatteryStyle.Colors) dots.Children.Add(Dot(Language.Text(name, english), name, new SolidColorBrush(color), name == selected));
+        foreach (var (name, german, color) in BatteryStyle.Colors) dots.Children.Add(Dot(Language.Text(german, name), name, new SolidColorBrush(color), selected == name || selected == german));
         return dots;
     }
 

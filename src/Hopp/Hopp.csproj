@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Konsolenprogramm, damit die Aufrufe "once" und "stop" Text und Exit-Code liefern. Ein eigenes Fenster verhindert app.manifest. -->
+    <!-- A console program, so that the calls "once" and "stop" return text and an exit code. app.manifest prevents a window of its own. -->
     <OutputType>Exe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>hopp.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- Die echte Version setzt publish.ps1 -Version. -->
+    <!-- publish.ps1 -Version sets the real version. -->
     <Version>0.0.0</Version>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>

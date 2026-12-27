@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Hopp;
 
-/// <summary>Schreibt auf die Konsole und in eine Datei. Ein gesperrtes Protokoll beendet das Programm nicht.</summary>
+/// <summary>Writes to the console and to a file. A locked log does not end the program.</summary>
 internal sealed class Log(string file, long maxBytes = 500_000)
 {
     private readonly Lock _lock = new();

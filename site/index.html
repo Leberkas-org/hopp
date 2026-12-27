@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="alternate" hreflang="en" href="en/">
 <script>
-// Wer kein Deutsch eingestellt hat, bekommt die englische Seite. Der Umschalter dort führt mit #de hierher zurück.
+// Visitors without German in their settings get the English page. Its language link leads back here with #de.
 if (location.hash !== '#de' && !navigator.languages.some(l => l.startsWith('de'))) location.replace('en/index.html');
 </script>
 </head>
@@ -19,7 +19,7 @@ if (location.hash !== '#de' && !navigator.languages.some(l => l.startsWith('de')
   <h1><svg viewBox="2 12 60 46" aria-hidden="true"><path d="M14 37C14 7 50 7 50 37" stroke="#17140a" stroke-width="6" fill="none"/><circle cx="14" cy="46" r="11.5" fill="#17140a"/><circle cx="50" cy="46" r="9" fill="none" stroke="#17140a" stroke-width="5"/></svg>Hopp</h1>
   <div>
     <p class="lead">Hopp schaltet unter Windows automatisch die Tonausgabe um, wenn das Headset ein- oder ausgeschaltet wird, und zeigt den Akkustand in der Taskleiste.</p>
-    <!-- Sobald es eine Version gibt, setzt .github/build-page.mjs hier den Teil aus "release" ein. -->
+    <!-- Once there is a release, .github/build-page.mjs puts in the part from "release". -->
     <!--download--><p class="get"><strong>Der Download kommt bald.</strong> <span>Für Windows 11, kostenlos</span></p><!--release <p class="get"><a class="solid" href="{{DOWNLOAD}}">Hopp herunterladen</a> <span>Version {{VERSION}} für Windows 11, kostenlos</span></p> /download-->
   </div>
 </header>

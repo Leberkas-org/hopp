@@ -1,4 +1,4 @@
-# Veröffentlicht die Projektseite. Nach einer neuen Version startet release.yml diesen Ablauf.
+# Publishes the project page. After a new release, release.yml starts this workflow.
 name: Pages
 
 on:
@@ -24,11 +24,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Seite bauen
+      - name: Build page
         run: node .github/build-page.mjs _site
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # Als Secrets, weil Variablen offen im Protokoll stehen. Die Anschrift darf mehrere Zeilen haben.
+          # Secrets, because variables appear openly in the log. The address may have several lines.
           IMPRESSUM_NAME: ${{ secrets.IMPRESSUM_NAME }}
           IMPRESSUM_ADDRESS: ${{ secrets.IMPRESSUM_ADDRESS }}
           IMPRESSUM_EMAIL: ${{ secrets.IMPRESSUM_EMAIL }}

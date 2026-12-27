@@ -1,27 +1,27 @@
 namespace Hopp.Headsets;
 
-/// <summary>Alles, was sich zwischen den Headsets unterscheidet.</summary>
+/// <summary>Everything that differs between the headsets.</summary>
 internal abstract class HeadsetProtocol
 {
-    /// <summary>Länge aller Meldungen, bei beiden Stationen gleich.</summary>
+    /// <summary>Length of all reports, the same for both stations.</summary>
     public const int ReportSize = 64;
 
     public static readonly IReadOnlyList<HeadsetProtocol> All = [new A50Protocol(), new NovaProProtocol()];
 
     public abstract string Name { get; }
 
-    /// <summary>Leseabfrage für den Akkustand. Einstellungen werden nie geändert.</summary>
+    /// <summary>Read request for the battery level. Settings are never changed.</summary>
     public abstract byte[] Request { get; }
 
     public abstract TimeSpan PollInterval { get; }
 
-    /// <summary>Hilft es, den USB-Anschluss einer stummen Station neu zu verbinden?</summary>
+    /// <summary>Does it help to reconnect the USB port of a silent station?</summary>
     public virtual bool CanReconnect => false;
 
-    /// <param name="path">Gerätepfad in Kleinbuchstaben.</param>
+    /// <param name="path">Device path in lower case.</param>
     public abstract bool Matches(string path, ushort usagePage);
 
-    /// <summary>Liefert null bei Meldungen, die keine Antwort auf <see cref="Request"/> sind.</summary>
+    /// <summary>Returns null for reports that do not answer <see cref="Request"/>.</summary>
     public abstract HeadsetState? Parse(ReadOnlySpan<byte> report);
 
     protected static byte[] Pad(params ReadOnlySpan<byte> start)

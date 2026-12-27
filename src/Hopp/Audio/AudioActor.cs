@@ -2,10 +2,10 @@ using Akka.Actor;
 
 namespace Hopp.Audio;
 
-/// <summary>Schaltet das Standardausgabegerät um und wiederholt fehlgeschlagene Versuche.</summary>
+/// <summary>Switches the default output device and repeats failed attempts.</summary>
 internal sealed class AudioActor : ReceiveActor, IWithTimers
 {
-    /// <summary>Kommt nur beim Wechsel, damit eine spätere Auswahl von Hand bestehen bleibt.</summary>
+    /// <summary>Sent only on a change, so that a later manual choice is kept.</summary>
     internal sealed record Switch(bool InUse);
 
     private sealed record Attempt(bool InUse, bool Calls, int RetriesLeft);
@@ -36,7 +36,7 @@ internal sealed class AudioActor : ReceiveActor, IWithTimers
 
     private void Try(Attempt attempt)
     {
-        // Ton und Anrufe werden unabhängig wiederholt, damit nur das fehlende Gerät noch einmal gesetzt wird.
+        // Sound and calls are repeated independently, so that only the missing device is set again.
         var (timer, label) = attempt.Calls ? ("calls", Language.Text("Anrufe", "Calls")) : ("sound", Language.Text("Tonausgabe", "Sound output"));
         Timers.Cancel(timer);
         if (_settings.Current.Output(attempt.InUse, attempt.Calls) is not { } choice) return;
@@ -46,10 +46,10 @@ internal sealed class AudioActor : ReceiveActor, IWithTimers
             _outputs.SetDefault(device.Id, attempt.Calls);
             _log.Write($"{label}: {device.Name}");
         }
-        catch (Exception e) // COM meldet Fehler mit vielen verschiedenen Ausnahmen.
+        catch (Exception e) // COM reports errors with many different exceptions.
         {
             _log.Write(Language.Text($"{label} nicht umgeschaltet: {e.Message}", $"{label} not switched: {e.Message}"));
-            // Kurz nach dem Windows-Start fehlt das Audiogerät eventuell noch.
+            // Shortly after Windows starts, the audio device may still be missing.
             if (attempt.RetriesLeft > 0)
                 Timers.StartSingleTimer(timer, attempt with { RetriesLeft = attempt.RetriesLeft - 1 }, _retryDelay);
         }
@@ -59,7 +59,7 @@ internal sealed class AudioActor : ReceiveActor, IWithTimers
     {
         var devices = _outputs.List();
         if (devices.FirstOrDefault(d => d.Id == choice.Id) is { } exact) return exact;
-        // An einem anderen USB-Anschluss bekommt dasselbe Gerät eine neue ID.
+        // On another USB port the same device gets a new ID.
         var sameName = devices.Where(d => d.Name == choice.Name).ToList();
         return sameName.Count == 1 ? sameName[0] : throw new InvalidOperationException(Language.Text($"{choice.Name} nicht gefunden", $"{choice.Name} not found"));
     }

@@ -9,7 +9,7 @@ a { color: inherit; text-underline-offset: 3px; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }
 
-/* Kopf */
+/* Header */
 .intro { position: relative; display: grid; grid-template-columns: auto minmax(0, 34rem); gap: 32px clamp(32px, 7vw, 112px); align-items: center; justify-content: start; padding: clamp(32px, 6vw, 72px) var(--edge); }
 h1 { display: flex; align-items: center; gap: .18em; font-size: clamp(68px, 13vw, 168px); letter-spacing: -.03em; }
 h1 svg { width: .95em; height: .95em; flex: none; }
@@ -21,14 +21,14 @@ h1 svg { width: .95em; height: .95em; flex: none; }
 .outline { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border: 2px solid var(--black); border-radius: 8px; font-weight: 600; text-decoration: none; }
 .outline:hover { background: #f2c200; }
 
-/* Bedienung der Vorführung */
+/* Demo controls */
 .try { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; padding: 0 var(--edge) 24px; }
 #headset { justify-content: center; min-width: 14em; }
 .level { display: flex; align-items: center; gap: 14px; font-weight: 600; }
 .level output { display: inline-block; min-width: 3.2em; font-variant-numeric: tabular-nums; }
 .level input { width: 200px; height: 44px; margin: 0; accent-color: var(--black); }
 
-/* Zwei Bildschirmecken, dunkel und hell */
+/* Two screen corners, dark and light */
 .scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .scene { position: relative; height: 480px; overflow: hidden; background: var(--desk); color: var(--ink); font-size: 14px; line-height: 1.45; }
 .scene :focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -75,7 +75,7 @@ button.line:hover { background: var(--hover); }
 .dots span { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); }
 .dots [aria-pressed=true] span { box-shadow: 0 0 0 2px var(--fly), 0 0 0 4px var(--ink); }
 
-/* Erklärung */
+/* Explanation */
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px clamp(32px, 7vw, 112px); padding: clamp(48px, 7vw, 88px) var(--edge); }
 h2 { font-size: 32px; letter-spacing: -.01em; margin-bottom: 20px; }
 table { width: 100%; border-collapse: collapse; }

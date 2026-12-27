@@ -57,7 +57,7 @@ internal sealed partial class HidStationFinder : IStationFinder
             var lower = path.ToLowerInvariant();
             foreach (var protocol in HeadsetProtocol.All)
             {
-                // Erst grob nach Pfad filtern, damit fremde Geräte gar nicht geöffnet werden.
+                // Filter roughly by path first, so that other devices are not opened at all.
                 if (!lower.Contains("vid_046d&pid_0b1c") && !lower.Contains("vid_1038&pid_12e")) continue;
                 if (Capabilities(path) is not { } caps) continue;
                 if (caps.Input != HeadsetProtocol.ReportSize || caps.Output != HeadsetProtocol.ReportSize) continue;
@@ -81,7 +81,7 @@ internal sealed partial class HidStationFinder : IStationFinder
             if (result != 0) throw new IOException(Language.Text($"Geräteliste nicht lesbar ({result})", $"Device list not readable ({result})"));
             var buffer = new char[length];
             result = GetInterfaceList(HidInterface, 0, buffer, length, PresentOnly);
-            if (result == BufferSmall) continue; // Inzwischen kam ein Gerät dazu.
+            if (result == BufferSmall) continue; // A device was added in the meantime.
             if (result != 0) throw new IOException(Language.Text($"Geräteliste nicht lesbar ({result})", $"Device list not readable ({result})"));
             return new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries);
         }
@@ -93,7 +93,7 @@ internal sealed partial class HidStationFinder : IStationFinder
         if (handle.IsInvalid || !HidD_GetPreparsedData(handle, out var data)) return null;
         try
         {
-            var caps = new ushort[32]; // HIDP_CAPS: Usage, UsagePage, Input-, Output-, Feature-Länge, ...
+            var caps = new ushort[32]; // HIDP_CAPS: usage, usage page, input, output, feature length, ...
             return HidP_GetCaps(data, caps) == HidpSuccess ? (caps[1], caps[2], caps[3]) : null;
         }
         finally

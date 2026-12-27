@@ -2,10 +2,10 @@ using System.Text.RegularExpressions;
 
 namespace Hopp.Ui;
 
-/// <summary>Kürzt die langen Gerätenamen von Windows, "Kopfhörer (A50 Game)" wird zu "A50 Game".</summary>
+/// <summary>Shortens the long device names of Windows, "Headphones (A50 Game)" becomes "A50 Game".</summary>
 internal static partial class DeviceName
 {
-    // Steht vorn nur die Geräteart, ist der Name in der Klammer der aussagekräftige.
+    // If only the kind of device comes first, the name in brackets says more. Windows uses its own language here.
     [GeneratedRegex(@"^(Headphones?|Headset( Earphone)?|Speakers?|Digital Audio|Line|Kopfhörer|Lautsprecher|Digitalaudio)$", RegexOptions.IgnoreCase)]
     private static partial Regex Kind();
 
@@ -20,7 +20,7 @@ internal static partial class DeviceName
         return Kind().IsMatch(front) ? parts.Groups["device"].Value : front.Replace("SteelSeries Sonar - ", "Sonar ");
     }
 
-    /// <summary>Kurzer Name, bei Verwechslungsgefahr mit einem anderen Gerät der volle.</summary>
+    /// <summary>Short name, or the full one if it could be mistaken for another device.</summary>
     public static string In(IEnumerable<OutputChoice> devices, OutputChoice device)
     {
         var name = Short(device.Name);

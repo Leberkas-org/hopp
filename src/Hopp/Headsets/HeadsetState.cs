@@ -1,12 +1,12 @@
 namespace Hopp.Headsets;
 
-/// <summary>Zustand des Headsets, unabhängig vom Modell.</summary>
+/// <summary>State of the headset, independent of the model.</summary>
 internal abstract record HeadsetState
 {
-    /// <summary>Draußen (A50) oder eingeschaltet (Nova).</summary>
+    /// <summary>Out of the dock (A50) or turned on (Nova).</summary>
     public sealed record InUse(int Battery) : HeadsetState;
 
-    /// <summary>In der Ladestation (A50) oder ausgeschaltet (Nova, meldet dann keinen Akkustand).</summary>
+    /// <summary>In the dock (A50) or turned off (Nova, which then reports no battery level).</summary>
     public sealed record NotInUse(int? Battery = null) : HeadsetState;
 
     public sealed record Unknown(string Reason) : HeadsetState;

@@ -1,8 +1,8 @@
-# Verbindet den USB-Anschluss der A50-Station neu, fuer Windows wie Abziehen und Einstecken.
-# Braucht Administratorrechte. Benutzt wird die Kopie in "C:\Program Files\A50astro",
-# die install-reconnect.ps1 dort ablegt; Aenderungen hier wirken erst nach erneuter Installation.
+# Reconnects the USB port of the A50 station; to Windows this is like unplugging and plugging in.
+# Needs administrator rights. The copy in "C:\Program Files\A50astro" is the one used,
+# put there by install-reconnect.ps1; changes here only take effect after installing again.
 $ErrorActionPreference = 'Stop'
-# Nur Module aus dem Windows-Ordner laden, da dieses Skript mit Administratorrechten laeuft.
+# Load modules from the Windows folder only, because this script runs with administrator rights.
 $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
 
 Add-Type -TypeDefinition @'
@@ -23,7 +23,7 @@ public static class UsbHub {
 }
 '@
 
-# Hub und Anschluss jedes Mal neu suchen, damit es auch nach Umstecken an einen anderen Port klappt.
+# Look up hub and port every time, so that it also works after moving to another port.
 $id = (Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\VID_046D&PID_0B1C\*' } | Select-Object -First 1).InstanceId
 if (-not $id) { exit 2 }
 $hub = (Get-PnpDeviceProperty -InstanceId $id -KeyName DEVPKEY_Device_Parent).Data

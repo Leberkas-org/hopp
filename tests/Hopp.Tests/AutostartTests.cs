@@ -29,7 +29,7 @@ public sealed class AutostartTests : IDisposable
             Assert.Equal("\"C:\\Mein Ordner\\Hopp.exe\"", run!.GetValue("Hopp"));
 
         autostart.Set(false);
-        autostart.Set(false); // schon entfernt
+        autostart.Set(false); // already removed
         Assert.False(autostart.IsOn);
         Assert.Equal(3, _tasksRemoved);
     }
@@ -37,12 +37,12 @@ public sealed class AutostartTests : IDisposable
     [Fact]
     public void Failed_change_is_logged_and_shows_the_actual_state()
     {
-        // Unter dem Namen eines flüchtigen Schlüssels lässt Windows keinen dauerhaften zu.
+        // Windows allows no permanent key below a volatile one.
         using var parent = Registry.CurrentUser.CreateSubKey(_key, true, RegistryOptions.Volatile);
         var autostart = Create(_key + @"\Run");
         autostart.Set(true);
         Assert.False(autostart.IsOn);
-        Assert.Contains("Autostart nicht geändert", File.ReadAllText(_folder.File("log.txt")));
+        Assert.Contains("Start with Windows not changed", File.ReadAllText(_folder.File("log.txt")));
     }
 
     [Fact]

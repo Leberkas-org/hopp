@@ -3,10 +3,10 @@ using System.Diagnostics;
 
 namespace Hopp.Station;
 
-/// <summary>Startet die Aufgabe mit Administratorrechten, die install-reconnect.ps1 anlegt.</summary>
+/// <summary>Starts the task with administrator rights that install-reconnect.ps1 sets up.</summary>
 internal static class StationReset
 {
-    private const string TaskName = "A50 Station neu verbinden";
+    private const string TaskName = "Reconnect A50 station";
 
     public static async Task<bool> RunAsync()
     {

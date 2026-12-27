@@ -9,10 +9,10 @@ internal sealed record StationTimings
     public TimeSpan Reopen { get; init; } = TimeSpan.FromSeconds(3);
     public TimeSpan ReconnectWait { get; init; } = TimeSpan.FromSeconds(30);
     public TimeSpan WriteTimeout { get; init; } = TimeSpan.FromSeconds(1);
-    public TimeSpan? Poll { get; init; } // null = Vorgabe des Headsets
+    public TimeSpan? Poll { get; init; } // null = default of the headset
 }
 
-/// <summary>Hält die Verbindung zur Station und meldet dem Elternaktor jeden gelesenen <see cref="HeadsetState"/>.</summary>
+/// <summary>Keeps the connection to the station and reports every <see cref="HeadsetState"/> read to the parent actor.</summary>
 internal sealed class StationActor : ReceiveActor, IWithTimers
 {
     private const int MaxReconnects = 3;
@@ -30,7 +30,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
     private readonly Log _log;
 
     private IStation? _station;
-    private int _connection; // Nachrichten einer alten Verbindung werden daran erkannt.
+    private int _connection; // identifies messages from an old connection
     private DateTime _lastReply;
     private DateTime _lastReconnect = DateTime.MinValue;
     private int _reconnects;

@@ -4,11 +4,11 @@ using Hopp.Headsets;
 
 namespace Hopp;
 
-/// <summary>Verteilt den Zustand der Station an Protokoll, Tonausgabe und Anzeige.</summary>
+/// <summary>Passes the state of the station on to the log, the sound output and the display.</summary>
 internal sealed class HeadsetActor : ReceiveActor
 {
     private HeadsetState? _last;
-    private bool? _lastInUse; // zuletzt umgeschaltet; bleibt bei Unknown erhalten, damit danach nicht erneut umgeschaltet wird
+    private bool? _lastInUse; // last state switched to; kept on Unknown, so that nothing is switched again afterwards
 
     public HeadsetActor(Props station, Props audio, Action<HeadsetState> display, Log log, bool? lastInUse = null)
     {

@@ -3,7 +3,7 @@ using Microsoft.Win32;
 
 namespace Hopp.Ui;
 
-/// <summary>Lage und Aussehen der Taskleiste. Alle Angaben in echten Pixeln.</summary>
+/// <summary>Position and look of the taskbar. All values in physical pixels.</summary>
 internal static partial class Taskbar
 {
     internal const uint ExToolWindow = 0x80;
@@ -35,7 +35,7 @@ internal static partial class Taskbar
         return bar != 0 && GetWindowRect(bar, out var bounds) ? (bounds, GetDpiForWindow(bar) / 96.0) : null;
     }
 
-    /// <summary>Genau diese Größe zeigt Windows an, jede andere würde unscharf skaliert.</summary>
+    /// <summary>Windows shows exactly this size; any other would be scaled and blurry.</summary>
     public static int TrayIconSize()
     {
         var bar = FindWindow("Shell_TrayWnd", null);

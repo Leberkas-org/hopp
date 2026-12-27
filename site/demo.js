@@ -1,5 +1,5 @@
 {
-  // Texte wie im Programm
+  // Same texts as in the program
   const text = document.documentElement.lang === 'de' ? {
     devices: ['Kopfhörer', 'Lautsprecher', 'Monitor'], colors: ['Automatisch', 'Schwarz', 'Rot', 'Gelb', 'Blau', 'Pink'],
     turnOn: 'Headset einschalten', turnOff: 'Headset ausschalten', on: 'Headset an', battery: 'Akku', off: 'Headset aus oder in der Station',
@@ -13,7 +13,7 @@
   };
   const devices = text.devices;
   const colors = [null, '#1a1a1a', '#dc0000', '#f0b400', '#005adc', '#f01e96'];
-  // sound und calls: Gerät für "an" und "aus", null = nicht umschalten bzw. wie der Ton
+  // sound and calls: device for "on" and "off", null = do not switch or same as sound
   const state = { on: false, level: 75, sound: [0, 1], calls: [null, null], switchCalls: false, autostart: true, color: 0, open: true, list: null };
   const headset = document.getElementById('headset'), level = document.getElementById('level'), percent = document.getElementById('percent');
   const chevron = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
@@ -43,7 +43,7 @@
     return root;
   });
 
-  // Dieselbe Zeichnung wie im Programm (TrayImage.cs): Zahl über einer Batterie, ohne Headset das Logo.
+  // Same drawing as in the program (TrayImage.cs): number above a battery, the logo without a headset.
   const paint = (canvas, ink) => {
     const size = canvas.width = canvas.height = Math.round(16 * Math.max(1, devicePixelRatio)), scale = size / 16;
     const x = canvas.getContext('2d');
@@ -102,7 +102,7 @@
     }
   };
 
-  // Das Headset geht einmal von selbst an, damit man den Sprung sieht.
+  // The headset turns on once by itself, to show the jump.
   const intro = setTimeout(() => { state.on = true; draw(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100);
   const closeList = scene => {
     const owner = state.list;

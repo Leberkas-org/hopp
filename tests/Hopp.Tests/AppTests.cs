@@ -18,7 +18,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public void Settings_survive_a_restart()
     {
-        var expected = new Settings { InUse = new("1", "Kopfhörer"), NotInUse = new("2", "Bildschirm"), Color = "Blau" };
+        var expected = new Settings { InUse = new("1", "Headphones"), NotInUse = new("2", "Monitor"), Color = "Blue" };
         Store().Update(_ => expected);
         Assert.Equal(expected, Store().Current);
     }
@@ -29,7 +29,7 @@ public sealed class AppTests : IDisposable
         Directory.CreateDirectory(_folder.File("sub"));
         File.WriteAllText(_folder.File("sub/settings.json"), "{ kaputt");
         Assert.Equal(new Settings(), Store().Current);
-        Assert.Contains("nicht lesbar", File.ReadAllText(_folder.File("log.txt")));
+        Assert.Contains("not readable", File.ReadAllText(_folder.File("log.txt")));
     }
 
     [Fact]
@@ -95,9 +95,9 @@ public sealed class AppTests : IDisposable
     [Fact]
     public void Low_battery_is_red_whatever_was_chosen()
     {
-        Assert.Equal(BatteryStyle.For(20, null, true), BatteryStyle.For(20, "Blau", true));
+        Assert.Equal(BatteryStyle.For(20, null, true), BatteryStyle.For(20, "Blue", true));
         Assert.NotEqual(BatteryStyle.For(21, null, true), BatteryStyle.For(20, null, true));
-        Assert.Equal(BatteryStyle.Colors[3].Color, BatteryStyle.For(21, "Blau", true));
+        Assert.Equal(BatteryStyle.Colors[3].Color, BatteryStyle.For(21, "Blue", true));
         Assert.NotEqual(BatteryStyle.For(50, null, true), BatteryStyle.For(50, null, false));
     }
 

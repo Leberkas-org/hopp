@@ -46,7 +46,7 @@ public class ActorTests : TestKit
     public void Station_polls_and_reports_state()
     {
         var station = new FakeStation(new NovaProProtocol());
-        station.Send(0x06, 0x10); // fremde Meldung
+        station.Send(0x06, 0x10); // unrelated report
         station.Send(0x06, 0xb0, 0, 0, 1, 0, 8, 8, 8, 0, 2, 6, 3, 1, 8, 8);
         StartStation(Fast with { Silence = TimeSpan.FromMinutes(1) }, station);
         ExpectMsg(new HeadsetState.InUse(100));
@@ -109,9 +109,9 @@ public class ActorTests : TestKit
 
         headset.Tell(new HeadsetState.InUse(100));
         audio.ExpectMsg(new AudioActor.Switch(true));
-        headset.Tell(new HeadsetState.InUse(88)); // nur Akku
+        headset.Tell(new HeadsetState.InUse(88)); // only the battery
         headset.Tell(new HeadsetState.Unknown("stumm"));
-        headset.Tell(new HeadsetState.InUse(88)); // zurück zum selben Zustand
+        headset.Tell(new HeadsetState.InUse(88)); // back to the same state
         audio.ExpectNoMsg(TimeSpan.FromMilliseconds(200));
         headset.Tell(new HeadsetState.NotInUse());
         audio.ExpectMsg(new AudioActor.Switch(false));
@@ -128,7 +128,7 @@ public class ActorTests : TestKit
         var toProbe = Props.Create(() => new Forwarder(Props.Empty, audio.Ref));
         var headset = Sys.ActorOf(Props.Create(() => new HeadsetActor(idle, toProbe, display, log, false)));
 
-        headset.Tell(new HeadsetState.Unknown("wird gelesen"));
+        headset.Tell(new HeadsetState.Unknown("reading"));
         headset.Tell(new HeadsetState.NotInUse());
         audio.ExpectNoMsg(TimeSpan.FromMilliseconds(200));
         headset.Tell(new HeadsetState.InUse(100));
@@ -207,7 +207,7 @@ public class ActorTests : TestKit
     {
         var outputs = new FakeOutputs { Devices = [Speaker] };
         var audio = StartAudio(outputs);
-        audio.Tell(new AudioActor.Switch(true)); // Headset fehlt
+        audio.Tell(new AudioActor.Switch(true)); // headset missing
         audio.Tell(new AudioActor.Switch(false));
         AwaitCondition(() => outputs.Set.Count == 1);
         outputs.Devices = [Headset, Speaker];
@@ -225,7 +225,7 @@ public class ActorTests : TestKit
         Assert.Empty(outputs.Set);
     }
 
-    /// <summary>Startet ein Kind und leitet alles an den Test weiter.</summary>
+    /// <summary>Starts a child and forwards everything to the test.</summary>
     private sealed class Forwarder : ReceiveActor
     {
         public Forwarder(Props child, IActorRef target)

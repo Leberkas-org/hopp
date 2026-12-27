@@ -3,7 +3,7 @@ using System.IO.Pipes;
 
 namespace Hopp;
 
-/// <summary>Sorgt dafür, dass das Programm je Anmeldung nur einmal läuft, und überträgt Befehle an das laufende.</summary>
+/// <summary>Makes sure the program runs only once per sign-in, and sends commands to the running one.</summary>
 internal sealed class SingleInstance : IDisposable
 {
     public const string StopCommand = "stop", SettingsCommand = "settings";
@@ -18,7 +18,7 @@ internal sealed class SingleInstance : IDisposable
         _pipe = pipe;
     }
 
-    /// <summary>Liefert null, wenn das Programm schon läuft.</summary>
+    /// <summary>Returns null if the program is already running.</summary>
     public static SingleInstance? TryAcquire(string name)
     {
         var mutex = new Mutex(false, $@"Local\{name}", out var created);
@@ -53,7 +53,7 @@ internal sealed class SingleInstance : IDisposable
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 await pipe.WaitForConnectionAsync(_stop.Token);
                 using var reader = new StreamReader(pipe);
-                // Ein Programm, das sich verbindet und nichts schickt, darf die Pipe nicht blockieren.
+                // A program that connects and sends nothing must not block the pipe.
                 using var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
                 limit.CancelAfter(2000);
                 if (await reader.ReadLineAsync(limit.Token) is { } command) onCommand(command);

@@ -5,7 +5,7 @@ using Microsoft.Win32;
 
 namespace Hopp;
 
-/// <summary>Start mit Windows über den Run-Schlüssel des Benutzers. Der Eintrag selbst ist die Einstellung.</summary>
+/// <summary>Start with Windows through the user's Run key. The entry itself is the setting.</summary>
 internal sealed class Autostart(string name, string exe, Action removeOldTask, Log log, string key = Autostart.RunKey)
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -42,7 +42,7 @@ internal sealed class Autostart(string name, string exe, Action removeOldTask, L
         }
     }
 
-    /// <summary>Frühere Fassungen starteten über eine Aufgabe gleichen Namens. Fehlt sie, passiert nichts.</summary>
+    /// <summary>Earlier versions started through a scheduled task of the same name. If it is missing, nothing happens.</summary>
     public static void RemoveTask(string name)
     {
         using var process = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"))

@@ -8,7 +8,7 @@
   </compatibility>
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
-      <!-- Ab Windows 11 24H2: kein Konsolenfenster beim Start aus Explorer oder Aufgabenplanung. -->
+      <!-- From Windows 11 24H2: no console window when started from Explorer or Task Scheduler. -->
       <consoleAllocationPolicy xmlns="http://schemas.microsoft.com/SMI/2024/WindowsSettings">detached</consoleAllocationPolicy>
     </windowsSettings>
   </application>

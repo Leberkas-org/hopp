@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <!-- Die Aufrufe von Akka.TestKit haben eigene Zeitlimits. -->
+    <!-- Calls to Akka.TestKit have their own time limits. -->
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>

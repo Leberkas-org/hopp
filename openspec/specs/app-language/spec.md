@@ -36,5 +36,5 @@ The system SHALL use the same language in the flyout, the tooltip of the taskbar
 Changing the language SHALL NOT change any stored setting.
 
 #### Scenario: Colour chosen in German
-- **WHEN** the colour "Blau" was chosen and Hopp then runs in English
+- **WHEN** blue was chosen in German and Hopp then runs in English
 - **THEN** the battery stays blue and the flyout marks "Blue"

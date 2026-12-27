@@ -13,7 +13,7 @@ using Hopp.Ui;
 
 namespace Hopp;
 
-/// <summary>Verbindet Oberfläche und Aktoren. Die Aktoren melden sich nur über den Dispatcher.</summary>
+/// <summary>Connects the user interface and the actors. The actors report only through the dispatcher.</summary>
 internal sealed class App(
     SingleInstance instance, Log log, SettingsStore settings, IUpdates updates, Autostart autostart,
     bool firstRun, string? afterUpdate) : Application
@@ -55,14 +55,14 @@ internal sealed class App(
 
         var station = Props.Create(() => new StationActor(new HidStationFinder(), StationReset.RunAsync, new StationTimings(), log));
         var audio = Props.Create(() => new AudioActor(_outputs, settings, TimeSpan.FromSeconds(10), log));
-        // Hopp startet sich nur neu, während das Headset aus ist. Dieser Zustand ist dann schon umgeschaltet.
+        // Hopp only restarts itself while the headset is off. That state has already been switched.
         bool? lastInUse = afterUpdate == Updater.Keep ? false : null;
         system.ActorOf(Props.Create(() => new HeadsetActor(station, audio, display, log, lastInUse)), "headset");
 
         var updater = new Updater(updates, () => current is HeadsetState.NotInUse && !flyout.IsVisible,
             () => desktop.Shutdown(), new UpdateTimings(), log);
         _ = updater.RunAsync(checkNow: afterUpdate is null);
-        // Das Symbol liegt nach der Installation meist versteckt im Menü der Taskleiste.
+        // After installation the icon is usually hidden in the taskbar menu.
         if (firstRun) Dispatcher.UIThread.Post(flyout.Open);
 
         _ = instance.ListenAsync(command => Dispatcher.UIThread.Post(() =>
@@ -72,13 +72,13 @@ internal sealed class App(
         }));
         desktop.Exit += (_, _) =>
         {
-            tray.Hide(); // sonst bleibt das Symbol stehen, bis die Maus darüberfährt
+            tray.Hide(); // otherwise the icon stays until the mouse moves over it
             system.Terminate().Wait(TimeSpan.FromSeconds(3));
         };
     }
 }
 
-/// <summary>Schreibt Fehler aus den Aktoren ins Protokoll.</summary>
+/// <summary>Writes errors from the actors to the log.</summary>
 internal sealed class ErrorLogActor : ReceiveActor
 {
     public ErrorLogActor(Log log) => Receive<Akka.Event.Error>(e => log.Write(Language.Text($"Fehler: {e.Message} {e.Cause?.Message}", $"Error: {e.Message} {e.Cause?.Message}")));

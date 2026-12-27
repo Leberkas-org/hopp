@@ -7,10 +7,10 @@ using Velopack;
 namespace Hopp;
 
 /// <summary>
-/// Schaltet die Tonausgabe danach um, ob das Headset benutzt wird.
-///   Hopp          dauerhaft überwachen; läuft es schon, öffnet sich die Auswahl
-///   Hopp --once   einmal abfragen, ohne umzuschalten (Exit-Code 0 = nicht in Benutzung, 1 = in Benutzung, 2 = unbekannt)
-///   Hopp --stop   laufende Überwachung beenden
+/// Switches the sound output depending on whether the headset is in use.
+///   Hopp          monitor permanently; if already running, the flyout opens
+///   Hopp --once   query once without switching (exit code 0 = not in use, 1 = in use, 2 = unknown)
+///   Hopp --stop   end the running program
 /// </summary>
 internal static partial class Program
 {
@@ -31,9 +31,9 @@ internal static partial class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        // Muss zuerst laufen: Installation und Update rufen das Programm mit eigenen Argumenten auf und erwarten, dass es
-        // sich gleich beendet. Ein wartendes Update spielt Hopp selbst ein, sonst würde schon ein zweiter Start oder
-        // --once das laufende Programm neu starten.
+        // Must run first: installation and update call the program with their own arguments and expect it
+        // to exit right away. Hopp installs a waiting update itself, otherwise a second start or
+        // --once would already restart the running program.
         var firstRun = false;
         VelopackApp.Build()
             .SetAutoApplyOnStartup(false)
@@ -64,20 +64,20 @@ internal static partial class Program
     private static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
     private static string LogFile => Path.Combine(Folder, "Hopp.log");
 
-    // Installiert ist das ...\HoppApp\current\Hopp.exe, der Pfad bleibt bei Updates gleich.
+    // When installed this is ...\HoppApp\current\Hopp.exe; the path stays the same across updates.
     private static Autostart CreateAutostart(Log log) =>
         new(Name, Environment.ProcessPath!, () => Autostart.RemoveTask(Name), log);
 
-    /// <param name="afterUpdate">Nach einem Update <see cref="Updater.Keep"/> oder <see cref="Updater.Switch"/>, sonst null.</param>
+    /// <param name="afterUpdate"><see cref="Updater.Keep"/> or <see cref="Updater.Switch"/> after an update, otherwise null.</param>
     private static int Run(bool firstRun, string? afterUpdate)
     {
-        // Vor Windows 11 24H2 öffnet Windows trotz Manifest eine Konsole nur für dieses Programm.
+        // Before Windows 11 24H2, Windows opens a console just for this program despite the manifest.
         if (GetConsoleProcessList(new uint[2], 2) == 1) FreeConsole();
 
         using var instance = SingleInstance.TryAcquire(Name);
         if (instance is null)
         {
-            AllowSetForegroundWindow(AnyProcess); // damit das laufende Programm sein Fenster nach vorn holen darf
+            AllowSetForegroundWindow(AnyProcess); // so that the running program may bring its window to the front
             SingleInstance.Send(Name, SingleInstance.SettingsCommand);
             return 0;
         }

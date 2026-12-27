@@ -10,14 +10,14 @@ internal sealed record Settings
     public OutputChoice? InUse { get; init; }
     public OutputChoice? NotInUse { get; init; }
 
-    /// <summary>Auch das Windows-Standardgerät für Kommunikation (Teams, Discord usw.) umschalten?</summary>
+    /// <summary>Also switch the Windows default device for communications (Teams, Discord etc.)?</summary>
     public bool SwitchCalls { get; init; }
-    public OutputChoice? InUseCalls { get; init; } // null = wie der Ton
+    public OutputChoice? InUseCalls { get; init; } // null = same as sound
     public OutputChoice? NotInUseCalls { get; init; }
 
     public string? Color { get; init; }
 
-    /// <summary>Gerät für den Zustand, null = nicht umschalten.</summary>
+    /// <summary>Device for the state, null = do not switch.</summary>
     public OutputChoice? Output(bool inUse, bool calls)
     {
         var sound = inUse ? InUse : NotInUse;
@@ -30,7 +30,7 @@ internal sealed record Settings
 [JsonSerializable(typeof(Settings))]
 internal sealed partial class SettingsJson : JsonSerializerContext;
 
-/// <summary>Einstellungen dieses PCs. Geändert wird nur aus der Oberfläche, gelesen von überall.</summary>
+/// <summary>Settings of this PC. Changed only by the user interface, read from everywhere.</summary>
 internal sealed class SettingsStore
 {
     private readonly string _file;
@@ -52,7 +52,7 @@ internal sealed class SettingsStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-            // Erst daneben schreiben, damit ein Absturz die Datei nicht halb geschrieben zurücklässt.
+            // Write next to it first, so that a crash does not leave the file half written.
             File.WriteAllText(_file + ".neu", JsonSerializer.Serialize(_current, SettingsJson.Default.Settings));
             File.Move(_file + ".neu", _file, true);
         }

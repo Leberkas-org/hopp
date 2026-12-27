@@ -7,8 +7,8 @@ using Hopp.Headsets;
 namespace Hopp.Ui;
 
 /// <summary>
-/// Symbol im Infobereich. Ein eigenes Fenster über der Taskleiste geht nicht: Windows hebt sie bei offenen
-/// Schnelleinstellungen über alle Fenster und lässt fremde Fenster in der Taskleiste nicht zu.
+/// Icon in the notification area. A window of our own above the taskbar is not possible: while the quick
+/// settings are open, Windows raises it above all windows, and it allows no foreign windows inside it.
 /// </summary>
 internal sealed class TrayDisplay
 {
@@ -22,9 +22,9 @@ internal sealed class TrayDisplay
         _settings = settings;
         _icon.Clicked += (_, _) => toggleFlyout();
         Refresh();
-        // Erst an die Anwendung gehängt meldet Avalonia das Symbol bei Windows an.
+        // Avalonia registers the icon with Windows only once it is attached to the application.
         TrayIcon.SetIcons(application, [_icon]);
-        // Farbwahl, Design und Skalierung der Taskleiste können sich jederzeit ändern.
+        // Colour choice, theme and scaling of the taskbar can change at any time.
         new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => Refresh()).Start();
     }
 

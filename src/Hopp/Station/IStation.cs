@@ -2,7 +2,7 @@ using Hopp.Headsets;
 
 namespace Hopp.Station;
 
-/// <summary>Offene Verbindung zu einer Ladestation.</summary>
+/// <summary>Open connection to a base station.</summary>
 internal interface IStation : IDisposable
 {
     HeadsetProtocol Protocol { get; }
@@ -12,6 +12,6 @@ internal interface IStation : IDisposable
 
 internal interface IStationFinder
 {
-    /// <summary>Öffnet die erste unterstützte Station oder liefert null.</summary>
+    /// <summary>Opens the first supported station or returns null.</summary>
     IStation? Open();
 }

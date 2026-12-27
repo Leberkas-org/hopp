@@ -6,29 +6,27 @@ namespace Hopp.Tests;
 
 internal static class TestLanguage
 {
-    // Die übrigen Tests prüfen deutsche Texte, unabhängig von der Sprache des Rechners.
+    // The tests check English texts, whatever the language of the computer.
     [ModuleInitializer]
-    internal static void UseGerman() => Language.IsGerman = true;
+    internal static void UseEnglish() => Language.IsGerman = false;
 }
 
-/// <summary>Die Sprache gilt für das ganze Programm, deshalb läuft währenddessen kein anderer Test.</summary>
+/// <summary>The language applies to the whole program, so no other test runs in the meantime.</summary>
 [CollectionDefinition("Language", DisableParallelization = true)]
 public class LanguageCollection;
 
 [Collection("Language")]
 public sealed class LanguageTests : IDisposable
 {
-    public LanguageTests() => Language.IsGerman = false;
-
-    public void Dispose() => Language.IsGerman = true;
+    public void Dispose() => Language.IsGerman = false;
 
     [Theory]
-    [InlineData(0x0407, true)] // Deutschland
-    [InlineData(0x0c07, true)] // Österreich
-    [InlineData(0x0807, true)] // Schweiz
-    [InlineData(0x0409, false)] // Englisch, USA
-    [InlineData(0x0809, false)] // Englisch, Großbritannien
-    [InlineData(0x040c, false)] // Französisch
+    [InlineData(0x0407, true)] // Germany
+    [InlineData(0x0c07, true)] // Austria
+    [InlineData(0x0807, true)] // Switzerland
+    [InlineData(0x0409, false)] // English, US
+    [InlineData(0x0809, false)] // English, UK
+    [InlineData(0x040c, false)] // French
     public void German_is_used_for_german_windows_only(int id, bool german) => Assert.Equal(german, Language.Matches(id));
 
     [Fact]
@@ -40,18 +38,22 @@ public sealed class LanguageTests : IDisposable
     }
 
     [Fact]
-    public async Task Query_gives_an_english_reason_and_the_same_exit_code()
+    public async Task German_changes_the_texts_but_not_the_exit_code()
     {
+        Language.IsGerman = true;
+        Assert.Equal("In Benutzung (Akku 75 %)", new HeadsetState.InUse(75).Describe());
+
         var state = await OneTimeQuery.RunAsync(new FakeFinder((FakeStation?)null), TimeSpan.FromMilliseconds(200));
-        Assert.Equal("Unknown (Base station not found)", state.Describe());
+        Assert.Equal("Unbekannt (Ladestation nicht gefunden)", state.Describe());
         Assert.Equal(2, OneTimeQuery.ExitCode(state));
     }
 
-    [Fact]
-    public void Stored_colour_stays_valid()
+    [Theory]
+    [InlineData("Blue")]
+    [InlineData("Blau")] // stored by early versions
+    public void Stored_colour_stays_valid(string stored)
     {
-        var blue = Assert.Single(BatteryStyle.Colors, c => c.Name == "Blau");
-        Assert.Equal("Blue", Language.Text(blue.Name, blue.English));
-        Assert.Equal(blue.Color, BatteryStyle.For(50, "Blau", true));
+        var blue = Assert.Single(BatteryStyle.Colors, c => c.Name == "Blue");
+        Assert.Equal(blue.Color, BatteryStyle.For(50, stored, true));
     }
 }

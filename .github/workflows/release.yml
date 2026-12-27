@@ -1,5 +1,5 @@
-# Baut und veröffentlicht das Installationsprogramm, sobald eine Version wie v1.2.0 als Tag ankommt.
-# Installierte Kopien holen sich die neue Fassung danach von selbst.
+# Builds and publishes the installer when a version such as v1.2.0 is pushed as a tag.
+# Installed copies then fetch the new version by themselves.
 name: Release
 
 on:
@@ -8,7 +8,7 @@ on:
 
 permissions:
   contents: write
-  actions: write # startet die Projektseite
+  actions: write # starts the project page workflow
 
 jobs:
   release:
@@ -24,35 +24,35 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Testen
+      - name: Test
         run: dotnet test tests/Hopp.Tests
 
-      - name: Bauen
+      - name: Build
         run: |
           $version = $env:GITHUB_REF_NAME.Substring(1)
           "VERSION=$version" >> $env:GITHUB_ENV
           ./publish.ps1 -Version $version
 
-      # Dieselbe Fassung wie die Bibliothek im Programm.
-      - name: vpk installieren
+      # Same version as the library in the program.
+      - name: Install vpk
         run: |
           $vpk = ([xml](Get-Content Directory.Packages.props)).SelectSingleNode("//PackageVersion[@Include='Velopack']").Version
           dotnet tool install -g vpk --version $vpk
 
-      # Für kleine Teilupdates. Vor der ersten Veröffentlichung gibt es noch nichts zu holen.
-      - name: Vorherige Fassung holen
+      # For small delta updates. Before the first release there is nothing to fetch.
+      - name: Fetch previous version
         run: vpk download github --repoUrl $env:REPOSITORY --token $env:TOKEN
 
-      # Die Kennung HoppApp darf sich nie ändern, sonst finden installierte Kopien keine Updates mehr.
-      # Hopp ginge nicht: Der Ordner wird beim Entfernen gelöscht und enthält schon die Einstellungen.
-      - name: Packen
+      # The ID HoppApp must never change, otherwise installed copies find no more updates.
+      # Hopp would not work: that folder is deleted on uninstall and already holds the settings.
+      - name: Pack
         run: vpk pack -u HoppApp -v $env:VERSION -p publish -e Hopp.exe --packTitle Hopp --packAuthors Hopp --icon src/Hopp/hopp.ico --shortcuts StartMenuRoot
 
-      - name: Veröffentlichen
+      - name: Publish
         run: vpk upload github --repoUrl $env:REPOSITORY --token $env:TOKEN --publish --releaseName "Hopp $env:VERSION" --tag $env:GITHUB_REF_NAME
 
-      # Eine Veröffentlichung aus einem Ablauf heraus startet keine anderen Abläufe, deshalb ausdrücklich.
-      - name: Projektseite aktualisieren
+      # A release published by a workflow starts no other workflows, so do it explicitly.
+      - name: Update project page
         run: gh workflow run pages.yml --ref main --repo $env:GITHUB_REPOSITORY
         env:
           GH_TOKEN: ${{ github.token }}

@@ -11,12 +11,12 @@ public class ProtocolTests
         return protocol.Parse(report);
     }
 
-    // Am 27.12.2026 von der Station aufgezeichnet.
+    // Recorded from the station on 2026-12-27.
     [Theory]
-    [InlineData("06-B0-00-00-01-00-08-08-08-00-02-06-03-01-08-08", 100)] // an
-    [InlineData("06-B0-00-00-01-00-08-08-08-00-02-06-03-01-08-04", 100)] // an, am Kabel
-    [InlineData("06-B0-00-00-01-00-04-08-08-00-02-06-03-01-08-08", 50)] // angepasst: Stufe 4
-    [InlineData("06-B0-00-00-01-00-04-08-08-00-02-06-03-01-08-02", 50)] // angepasst: lädt laut HeadsetControl
+    [InlineData("06-B0-00-00-01-00-08-08-08-00-02-06-03-01-08-08", 100)] // on
+    [InlineData("06-B0-00-00-01-00-08-08-08-00-02-06-03-01-08-04", 100)] // on, wired
+    [InlineData("06-B0-00-00-01-00-04-08-08-00-02-06-03-01-08-08", 50)] // adapted: level 4
+    [InlineData("06-B0-00-00-01-00-04-08-08-00-02-06-03-01-08-02", 50)] // adapted: charging according to HeadsetControl
     public void Nova_on(string report, int battery) =>
         Assert.Equal(new HeadsetState.InUse(battery), Parse(new NovaProProtocol(), report));
 

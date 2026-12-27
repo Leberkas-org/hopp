@@ -5,12 +5,12 @@ namespace Hopp.Audio;
 
 internal interface IAudioOutputs
 {
-    /// <summary>Aktive Ausgabegeräte.</summary>
+    /// <summary>Active output devices.</summary>
     IReadOnlyList<OutputChoice> List();
 
     /// <summary>
-    /// Macht das Gerät zum Standard für Ton oder für Anrufe. Windows führt beides getrennt.
-    /// Wirft, wenn Windows es nicht übernimmt.
+    /// Makes the device the default for sound or for calls. Windows keeps the two apart.
+    /// Throws if Windows does not accept it.
     /// </summary>
     void SetDefault(string id, bool calls);
 }
@@ -18,7 +18,7 @@ internal interface IAudioOutputs
 internal sealed partial class WindowsAudioOutputs : IAudioOutputs
 {
     private const int Render = 0, Active = 1, InProcess = 1;
-    private static readonly int[] SoundRoles = [0, 1], CallRoles = [2]; // Konsole und Multimedia, Kommunikation
+    private static readonly int[] SoundRoles = [0, 1], CallRoles = [2]; // console and multimedia, communications
     private static readonly StrategyBasedComWrappers Wrappers = new();
     private static readonly PropertyKey FriendlyName = new() { Id = new("a45c254e-df1c-4efd-8020-67d146a850e0"), Pid = 14 };
 
@@ -87,7 +87,7 @@ internal struct PropVariant
     public nint Pointer, Pointer2;
 }
 
-// Von den COM-Schnittstellen sind nur die benutzten Methoden vollständig deklariert, die Reihenfolge zählt.
+// Only the methods in use are fully declared on the COM interfaces; the order matters.
 
 [GeneratedComInterface, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99")]
 internal partial interface IPropertyStore
@@ -121,7 +121,7 @@ internal partial interface IMMDeviceEnumerator
     int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice? device);
 }
 
-// Nicht dokumentierte Windows-Schnittstelle; nur SetDefaultEndpoint wird benutzt.
+// Undocumented Windows interface; only SetDefaultEndpoint is used.
 [GeneratedComInterface, Guid("f8679f50-850a-41cf-9c72-430f290290c8")]
 internal partial interface IPolicyConfig
 {

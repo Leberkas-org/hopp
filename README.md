@@ -2,41 +2,50 @@
 
 # Hopp
 
-[Projektseite mit Vorführung](https://leberkas-org.github.io/hopp/)
+[Project page with demo](https://leberkas-org.github.io/hopp/)
 
-Schaltet unter Windows die Tonausgabe um, je nachdem ob das Headset benutzt wird, und zeigt dabei den Akkustand in der Taskleiste.
+Switches the Windows audio output depending on whether the headset is in use, and shows its battery level in the taskbar.
 
-| Headset | in Benutzung | nicht in Benutzung |
-|---|---|---|
-| Astro A50 (Gen 5) | draußen | in der Ladestation |
-| SteelSeries Arctis Nova Pro Wireless | eingeschaltet | ausgeschaltet |
+Supported headsets:
 
-Ein Klick auf das Symbol (ab 20 % rot) öffnet die Auswahl der Tonausgaben, auf Wunsch auch für Anrufe. Zeigt Windows es nur im Menü `^` an, das Symbol einmal in die Taskleiste ziehen. G HUB oder SteelSeries GG sind nicht nötig.
+- Astro A50 (Gen 5)
+- SteelSeries Arctis Nova Pro Wireless
 
-## Voraussetzungen
+Click the icon (red at 20% or less) to choose the audio outputs, separately for calls if you like. If Windows only shows it in the `^` menu, drag it to the taskbar once. G HUB and SteelSeries GG are not needed.
 
-Windows 11
+## Install
 
-## Einrichten
+Requires Windows 11.
 
-[Hopp herunterladen](https://github.com/Leberkas-org/hopp/releases/latest/download/HoppApp-win-Setup.exe), starten, die beiden Tonausgaben wählen und `Mit Windows starten` einschalten. Updates kommen automatisch.
+1. [Download Hopp](https://github.com/Leberkas-org/hopp/releases/latest/download/HoppApp-win-Setup.exe) and run it.
+2. Choose your two audio outputs.
+3. Turn on `Start with Windows`.
 
-Nur für das A50: automatisches Neuverbinden, falls die Station nach einem PC-Neustart nicht antwortet. Dafür dieses Projekt herunterladen und im Projektordner in PowerShell als Administrator ausführen:
+Updates are automatic.
+
+### A50 not detected after a restart?
+
+Hopp can reconnect the station by itself. This needs a one-time setup:
+
+1. [Download the project](https://github.com/Leberkas-org/hopp/archive/refs/heads/main.zip) and extract it.
+2. Open PowerShell as administrator in the extracted folder and run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install-reconnect.ps1 -User "$env:USERDOMAIN\$env:USERNAME" -ResultFile "$env:TEMP\a50-install.txt"
+powershell -ExecutionPolicy Bypass -File .\install-reconnect.ps1
 ```
 
-`Hopp.exe --once` fragt den Zustand einmal ab, `--stop` beendet das Programm. Was es macht, steht in `%LOCALAPPDATA%\Hopp\Hopp.log`.
+## Uninstall
 
-## Entfernen
+Uninstall Hopp in the Windows settings under Apps. Then delete the task `Reconnect A50 station` in Task Scheduler and the folders `%LOCALAPPDATA%\Hopp` and `C:\Program Files\A50astro`.
 
-Hopp in den Windows-Einstellungen unter Apps deinstallieren. Danach die Aufgabe `A50 Station neu verbinden` in der Aufgabenplanung und die Ordner `%LOCALAPPDATA%\Hopp` und `C:\Program Files\A50astro` löschen.
+## Command line and log
 
-## Selbst bauen
+`Hopp.exe --once` queries the state once, `--stop` exits the program. The log is in `%LOCALAPPDATA%\Hopp\Hopp.log`.
 
-`publish.ps1` baut nach `publish`. Nötig sind das .NET 10 SDK und die Visual Studio Build Tools mit C++.
+## Build it yourself
 
-## Hinweise
+`publish.ps1` builds into `publish`. It needs the .NET 10 SDK and the Visual Studio Build Tools with C++.
 
-Das USB-Protokoll stammt aus der Dokumentation von [HeadsetControl](https://github.com/Sapd/HeadsetControl). Inoffizielles Projekt, nicht mit Logitech, Astro oder SteelSeries verbunden.
+## Notes
+
+The USB protocol comes from the documentation of [HeadsetControl](https://github.com/Sapd/HeadsetControl). Unofficial project, not affiliated with Logitech, Astro or SteelSeries.

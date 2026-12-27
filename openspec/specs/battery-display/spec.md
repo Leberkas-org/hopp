@@ -32,7 +32,7 @@ The system SHALL show the battery level in red at 20 % or less, regardless of th
 - **THEN** the display is red
 
 ### Requirement: Colour choice
-The system SHALL offer the colours Schwarz, Rot, Gelb, Blau and Pink and an automatic colour that matches the taskbar theme. Automatic SHALL be the default.
+The system SHALL offer the colours black, red, yellow, blue and pink and an automatic colour that matches the taskbar theme. Automatic SHALL be the default.
 
 #### Scenario: Colour chosen
 - **WHEN** the user picks a colour
