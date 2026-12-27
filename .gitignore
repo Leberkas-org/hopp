@@ -1,2 +1,5 @@
 *.log
 a50-farbe.txt
+bin/
+obj/
+/publish/

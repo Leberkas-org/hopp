@@ -1,0 +1,104 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using Hopp.Headsets;
+using Microsoft.Win32.SafeHandles;
+
+namespace Hopp.Station;
+
+internal sealed class HidStation(HeadsetProtocol protocol, SafeFileHandle handle) : IStation
+{
+    private readonly FileStream _stream = new(handle, FileAccess.ReadWrite, 0, true);
+
+    public HeadsetProtocol Protocol => protocol;
+
+    public async Task<byte[]> ReadAsync()
+    {
+        var buffer = new byte[HeadsetProtocol.ReportSize];
+        var length = await _stream.ReadAsync(buffer);
+        if (length == 0) throw new IOException("Verbindung beendet");
+        return buffer[..length];
+    }
+
+    public async Task WriteAsync(byte[] report) => await _stream.WriteAsync(report);
+
+    public void Dispose() => _stream.Dispose();
+}
+
+internal sealed partial class HidStationFinder : IStationFinder
+{
+    private const uint ReadWrite = 0xC0000000, ShareReadWrite = 3, OpenExisting = 3, Overlapped = 0x40000000;
+    private const int PresentOnly = 0, BufferSmall = 0x1A, HidpSuccess = 0x00110000;
+    private static readonly Guid HidInterface = new("4d1e55b2-f16f-11cf-88cb-001111000030");
+
+    [LibraryImport("cfgmgr32.dll", EntryPoint = "CM_Get_Device_Interface_List_SizeW")]
+    private static partial int GetInterfaceListSize(out int length, in Guid interfaceClass, nint deviceId, int flags);
+
+    [LibraryImport("cfgmgr32.dll", EntryPoint = "CM_Get_Device_Interface_ListW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int GetInterfaceList(in Guid interfaceClass, nint deviceId, [Out] char[] buffer, int length, int flags);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial SafeFileHandle CreateFile(string name, uint access, uint share, nint security, uint mode, uint flags, nint template);
+
+    [LibraryImport("hid.dll")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static partial bool HidD_GetPreparsedData(SafeFileHandle handle, out nint data);
+
+    [LibraryImport("hid.dll")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static partial bool HidD_FreePreparsedData(nint data);
+
+    [LibraryImport("hid.dll")]
+    private static partial int HidP_GetCaps(nint data, [Out] ushort[] caps);
+
+    public IStation? Open()
+    {
+        foreach (var path in InterfacePaths())
+        {
+            var lower = path.ToLowerInvariant();
+            foreach (var protocol in HeadsetProtocol.All)
+            {
+                // Erst grob nach Pfad filtern, damit fremde Geräte gar nicht geöffnet werden.
+                if (!lower.Contains("vid_046d&pid_0b1c") && !lower.Contains("vid_1038&pid_12e")) continue;
+                if (Capabilities(path) is not { } caps) continue;
+                if (caps.Input != HeadsetProtocol.ReportSize || caps.Output != HeadsetProtocol.ReportSize) continue;
+                if (!protocol.Matches(lower, caps.UsagePage)) continue;
+
+                var handle = CreateFile(path, ReadWrite, ShareReadWrite, 0, OpenExisting, Overlapped, 0);
+                if (!handle.IsInvalid) return new HidStation(protocol, handle);
+                var error = Marshal.GetLastPInvokeError();
+                handle.Dispose();
+                throw new IOException($"{protocol.Name} nicht lesbar: {new Win32Exception(error).Message}");
+            }
+        }
+        return null;
+    }
+
+    private static string[] InterfacePaths()
+    {
+        while (true)
+        {
+            var result = GetInterfaceListSize(out var length, HidInterface, 0, PresentOnly);
+            if (result != 0) throw new IOException($"Geräteliste nicht lesbar ({result})");
+            var buffer = new char[length];
+            result = GetInterfaceList(HidInterface, 0, buffer, length, PresentOnly);
+            if (result == BufferSmall) continue; // Inzwischen kam ein Gerät dazu.
+            if (result != 0) throw new IOException($"Geräteliste nicht lesbar ({result})");
+            return new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        }
+    }
+
+    private static (ushort UsagePage, ushort Input, ushort Output)? Capabilities(string path)
+    {
+        using var handle = CreateFile(path, 0, ShareReadWrite, 0, OpenExisting, 0, 0);
+        if (handle.IsInvalid || !HidD_GetPreparsedData(handle, out var data)) return null;
+        try
+        {
+            var caps = new ushort[32]; // HIDP_CAPS: Usage, UsagePage, Input-, Output-, Feature-Länge, ...
+            return HidP_GetCaps(data, caps) == HidpSuccess ? (caps[1], caps[2], caps[3]) : null;
+        }
+        finally
+        {
+            HidD_FreePreparsedData(data);
+        }
+    }
+}

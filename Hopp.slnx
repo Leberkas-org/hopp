@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Hopp/Hopp.csproj" />
+  <Project Path="tests/Hopp.Tests/Hopp.Tests.csproj" />
+</Solution>
