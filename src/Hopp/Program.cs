@@ -53,10 +53,10 @@ internal static partial class Program
                 return OneTimeQuery.ExitCode(state);
             case ["--stop"]:
                 var stopped = SingleInstance.Send(Name, SingleInstance.StopCommand);
-                Console.WriteLine(stopped ? "Die Überwachung wurde beendet." : "Die Überwachung läuft nicht.");
+                Console.WriteLine(stopped ? Language.Text("Die Überwachung wurde beendet.", "Monitoring was stopped.") : Language.Text("Die Überwachung läuft nicht.", "Monitoring is not running."));
                 return 0;
             default:
-                Console.WriteLine("Aufruf: Hopp [--once | --stop]");
+                Console.WriteLine(Language.Text("Aufruf: Hopp [--once | --stop]", "Usage: Hopp [--once | --stop]"));
                 return 2;
         }
     }
@@ -85,7 +85,8 @@ internal static partial class Program
         var log = new Log(LogFile);
         try
         {
-            log.Write($"Überwachung gestartet, Version {typeof(Program).Assembly.GetName().Version?.ToString(3)}");
+            var version = typeof(Program).Assembly.GetName().Version?.ToString(3);
+            log.Write(Language.Text($"Überwachung gestartet, Version {version}", $"Monitoring started, version {version}"));
             var updates = new GithubUpdates();
             if (afterUpdate is null && Updater.InstallWaiting(updates, log)) return 0;
 
@@ -93,12 +94,12 @@ internal static partial class Program
             var result = AppBuilder.Configure(() => new App(instance, log, settings, updates, CreateAutostart(log), firstRun, afterUpdate))
                 .UsePlatformDetect()
                 .StartWithClassicDesktopLifetime([]);
-            log.Write("Überwachung beendet");
+            log.Write(Language.Text("Überwachung beendet", "Monitoring ended"));
             return result;
         }
         catch (Exception e)
         {
-            log.Write($"Abgebrochen: {e}");
+            log.Write(Language.Text($"Abgebrochen: {e}", $"Aborted: {e}"));
             return 1;
         }
     }

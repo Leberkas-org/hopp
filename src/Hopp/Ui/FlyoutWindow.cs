@@ -28,12 +28,12 @@ internal sealed class FlyoutWindow : Window
     private readonly IAudioOutputs _outputs;
     private readonly Autostart _autostart;
     private readonly Log _log;
-    private readonly TextBlock _inUseLabel = new() { FontSize = 12 }, _notInUseLabel = new() { FontSize = 12, Text = "Headset aus oder in der Station" };
+    private readonly TextBlock _inUseLabel = new() { FontSize = 12 }, _notInUseLabel = new() { FontSize = 12, Text = Language.Text("Headset aus oder in der Station", "Headset off or in its dock") };
     private readonly TextBlock _problem = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20, 14, 20, 0) };
 
     private Ellipse _ball = new();
     private IReadOnlyList<OutputChoice> _devices = [];
-    private HeadsetState _state = new HeadsetState.Unknown("wird gelesen");
+    private HeadsetState _state = new HeadsetState.Unknown(Language.Text("wird gelesen", "reading"));
     private DateTime _closed = DateTime.MinValue;
     private Palette _colors = Palette.Dark;
 
@@ -94,7 +94,7 @@ internal sealed class FlyoutWindow : Window
         }
         catch (Exception e) // COM meldet Fehler mit vielen verschiedenen Ausnahmen.
         {
-            _log.Write($"Ausgabegeräte nicht lesbar: {e.Message}");
+            _log.Write(Language.Text($"Ausgabegeräte nicht lesbar: {e.Message}", $"Output devices not readable: {e.Message}"));
         }
 
         var light = Taskbar.IsLight();
@@ -173,7 +173,7 @@ internal sealed class FlyoutWindow : Window
                     new StackPanel
                     {
                         Margin = new Thickness(20, 6, 14, 8),
-                        Children = { Line("Anrufe mit umschalten", calls), Line("Mit Windows starten", autostart), Line("Akkufarbe", ColorDots(current.Color)) },
+                        Children = { Line(Language.Text("Anrufe mit umschalten", "Switch calls too"), calls), Line(Language.Text("Mit Windows starten", "Start with Windows"), autostart), Line(Language.Text("Akkufarbe", "Battery color"), ColorDots(current.Color)) },
                     },
                 },
             },
@@ -197,7 +197,7 @@ internal sealed class FlyoutWindow : Window
 
     private void ShowState()
     {
-        _inUseLabel.Text = _state is HeadsetState.InUse s ? $"Headset an, Akku {s.Battery} %" : "Headset an";
+        _inUseLabel.Text = _state is HeadsetState.InUse s ? Language.Text($"Headset an, Akku {s.Battery} %", $"Headset on, battery {s.Battery}%") : Language.Text("Headset an", "Headset on");
         _problem.IsVisible = _state is HeadsetState.Unknown;
         _problem.Text = (_state as HeadsetState.Unknown)?.Reason;
         _ball.IsVisible = _state is not HeadsetState.Unknown;
@@ -236,13 +236,13 @@ internal sealed class FlyoutWindow : Window
         var text = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Children = { label, NameText(sound is null ? "Nicht umschalten" : Label(sound), 15, FontWeight.SemiBold) },
+            Children = { label, NameText(sound is null ? Language.Text("Nicht umschalten", "Do not switch") : Label(sound), 15, FontWeight.SemiBold) },
         };
         var group = new StackPanel
         {
             Children =
             {
-                Picker(SoundRow, text, sound, "Nicht umschalten",
+                Picker(SoundRow, text, sound, Language.Text("Nicht umschalten", "Do not switch"),
                     c => Change(s => inUse ? s with { InUse = c } : s with { NotInUse = c })),
             },
         };
@@ -250,9 +250,9 @@ internal sealed class FlyoutWindow : Window
 
         var calls = inUse ? current.InUseCalls : current.NotInUseCalls;
         var line = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
-        line.Children.Add(new TextBlock { Text = "Anrufe", Foreground = _colors.Sub, FontSize = 13, Width = 56 });
-        line.Children.Add(NameText(calls is null ? "Wie der Ton" : Label(calls), 13, FontWeight.Normal));
-        group.Children.Add(Picker(CallsRow, line, calls, "Wie der Ton",
+        line.Children.Add(new TextBlock { Text = Language.Text("Anrufe", "Calls"), Foreground = _colors.Sub, FontSize = 13, Width = 56 });
+        line.Children.Add(NameText(calls is null ? Language.Text("Wie der Ton", "Same as sound") : Label(calls), 13, FontWeight.Normal));
+        group.Children.Add(Picker(CallsRow, line, calls, Language.Text("Wie der Ton", "Same as sound"),
             c => Change(s => inUse ? s with { InUseCalls = c } : s with { NotInUseCalls = c })));
         return group;
     }
@@ -261,7 +261,7 @@ internal sealed class FlyoutWindow : Window
         new() { Text = text, FontSize = size, FontWeight = weight, Foreground = _colors.Ink, TextTrimming = TextTrimming.CharacterEllipsis };
 
     private string Label(OutputChoice choice) =>
-        DeviceName.In(_devices, choice) + (_devices.Any(d => d.Id == choice.Id) ? "" : " (fehlt)");
+        DeviceName.In(_devices, choice) + (_devices.Any(d => d.Id == choice.Id) ? "" : Language.Text(" (fehlt)", " (missing)"));
 
     private Button Picker(double height, Control content, OutputChoice? selected, string none, Action<OutputChoice?> choose)
     {
@@ -335,12 +335,12 @@ internal sealed class FlyoutWindow : Window
     {
         var dots = new StackPanel { Orientation = Orientation.Horizontal };
         // Automatisch richtet sich nach der Taskleiste.
-        dots.Children.Add(Dot("Automatisch", null, new LinearGradientBrush
+        dots.Children.Add(Dot(Language.Text("Automatisch", "Automatic"), null, new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
             GradientStops = { new GradientStop(Colors.White, 0.5), new GradientStop(Color.FromRgb(26, 26, 26), 0.5) },
         }, selected is null));
-        foreach (var (name, color) in BatteryStyle.Colors) dots.Children.Add(Dot(name, name, new SolidColorBrush(color), name == selected));
+        foreach (var (name, english, color) in BatteryStyle.Colors) dots.Children.Add(Dot(Language.Text(name, english), name, new SolidColorBrush(color), name == selected));
         return dots;
     }
 

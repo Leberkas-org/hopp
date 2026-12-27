@@ -15,7 +15,7 @@ internal sealed class HidStation(HeadsetProtocol protocol, SafeFileHandle handle
     {
         var buffer = new byte[HeadsetProtocol.ReportSize];
         var length = await _stream.ReadAsync(buffer);
-        if (length == 0) throw new IOException("Verbindung beendet");
+        if (length == 0) throw new IOException(Language.Text("Verbindung beendet", "Connection closed"));
         return buffer[..length];
     }
 
@@ -67,7 +67,7 @@ internal sealed partial class HidStationFinder : IStationFinder
                 if (!handle.IsInvalid) return new HidStation(protocol, handle);
                 var error = Marshal.GetLastPInvokeError();
                 handle.Dispose();
-                throw new IOException($"{protocol.Name} nicht lesbar: {new Win32Exception(error).Message}");
+                throw new IOException(Language.Text($"{protocol.Name} nicht lesbar: {new Win32Exception(error).Message}", $"{protocol.Name} not readable: {new Win32Exception(error).Message}"));
             }
         }
         return null;
@@ -78,11 +78,11 @@ internal sealed partial class HidStationFinder : IStationFinder
         while (true)
         {
             var result = GetInterfaceListSize(out var length, HidInterface, 0, PresentOnly);
-            if (result != 0) throw new IOException($"Geräteliste nicht lesbar ({result})");
+            if (result != 0) throw new IOException(Language.Text($"Geräteliste nicht lesbar ({result})", $"Device list not readable ({result})"));
             var buffer = new char[length];
             result = GetInterfaceList(HidInterface, 0, buffer, length, PresentOnly);
             if (result == BufferSmall) continue; // Inzwischen kam ein Gerät dazu.
-            if (result != 0) throw new IOException($"Geräteliste nicht lesbar ({result})");
+            if (result != 0) throw new IOException(Language.Text($"Geräteliste nicht lesbar ({result})", $"Device list not readable ({result})"));
             return new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries);
         }
     }

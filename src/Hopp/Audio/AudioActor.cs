@@ -37,7 +37,7 @@ internal sealed class AudioActor : ReceiveActor, IWithTimers
     private void Try(Attempt attempt)
     {
         // Ton und Anrufe werden unabhängig wiederholt, damit nur das fehlende Gerät noch einmal gesetzt wird.
-        var (timer, label) = attempt.Calls ? ("calls", "Anrufe") : ("sound", "Tonausgabe");
+        var (timer, label) = attempt.Calls ? ("calls", Language.Text("Anrufe", "Calls")) : ("sound", Language.Text("Tonausgabe", "Sound output"));
         Timers.Cancel(timer);
         if (_settings.Current.Output(attempt.InUse, attempt.Calls) is not { } choice) return;
         try
@@ -48,7 +48,7 @@ internal sealed class AudioActor : ReceiveActor, IWithTimers
         }
         catch (Exception e) // COM meldet Fehler mit vielen verschiedenen Ausnahmen.
         {
-            _log.Write($"{label} nicht umgeschaltet: {e.Message}");
+            _log.Write(Language.Text($"{label} nicht umgeschaltet: {e.Message}", $"{label} not switched: {e.Message}"));
             // Kurz nach dem Windows-Start fehlt das Audiogerät eventuell noch.
             if (attempt.RetriesLeft > 0)
                 Timers.StartSingleTimer(timer, attempt with { RetriesLeft = attempt.RetriesLeft - 1 }, _retryDelay);
@@ -61,6 +61,6 @@ internal sealed class AudioActor : ReceiveActor, IWithTimers
         if (devices.FirstOrDefault(d => d.Id == choice.Id) is { } exact) return exact;
         // An einem anderen USB-Anschluss bekommt dasselbe Gerät eine neue ID.
         var sameName = devices.Where(d => d.Name == choice.Name).ToList();
-        return sameName.Count == 1 ? sameName[0] : throw new InvalidOperationException($"{choice.Name} nicht gefunden");
+        return sameName.Count == 1 ? sameName[0] : throw new InvalidOperationException(Language.Text($"{choice.Name} nicht gefunden", $"{choice.Name} not found"));
     }
 }

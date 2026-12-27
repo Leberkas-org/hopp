@@ -81,7 +81,7 @@ internal sealed class Updater(IUpdates updates, Func<bool> isQuiet, Action exit,
         }
         catch (Exception e) // Netz, Dateien und Velopack melden Fehler mit vielen verschiedenen Ausnahmen.
         {
-            log.Write($"Kein Update geladen: {e.Message}");
+            log.Write(Language.Text($"Kein Update geladen: {e.Message}", $"No update downloaded: {e.Message}"));
             return false;
         }
     }
@@ -103,12 +103,12 @@ internal sealed class Updater(IUpdates updates, Func<bool> isQuiet, Action exit,
         try
         {
             updates.InstallAfterExit(AfterUpdate, output);
-            log.Write("Update wird eingespielt");
+            log.Write(Language.Text("Update wird eingespielt", "Installing update"));
             return true;
         }
         catch (Exception e)
         {
-            log.Write($"Update nicht eingespielt: {e.Message}");
+            log.Write(Language.Text($"Update nicht eingespielt: {e.Message}", $"Update not installed: {e.Message}"));
             return false;
         }
     }

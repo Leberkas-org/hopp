@@ -53,7 +53,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
         Receive<Lost>(_ => { });
         Receive<ReconnectDone>(m =>
         {
-            if (!m.Success) _log.Write("Neu verbinden nicht möglich, ist die Aufgabe eingerichtet?");
+            if (!m.Success) _log.Write(Language.Text("Neu verbinden nicht möglich, ist die Aufgabe eingerichtet?", "Cannot reconnect, is the scheduled task set up?"));
         });
     }
 
@@ -74,7 +74,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
         }
         if (_station is null)
         {
-            Retry("Ladestation nicht gefunden");
+            Retry(Language.Text("Ladestation nicht gefunden", "Base station not found"));
             return;
         }
 
@@ -89,7 +89,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
         if (DateTime.UtcNow - _lastReply > _timings.Silence)
         {
             _lastReply = DateTime.UtcNow;
-            Report(new HeadsetState.Unknown("Station antwortet nicht"));
+            Report(new HeadsetState.Unknown(Language.Text("Station antwortet nicht", "Base station does not answer")));
             Reconnect();
         }
 
@@ -122,7 +122,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
         if (DateTime.UtcNow - _lastReconnect < _timings.ReconnectWait) return;
         _reconnects++;
         _lastReconnect = DateTime.UtcNow;
-        _log.Write($"Station wird neu verbunden (Versuch {_reconnects} von {MaxReconnects})");
+        _log.Write(Language.Text($"Station wird neu verbunden (Versuch {_reconnects} von {MaxReconnects})", $"Reconnecting base station (attempt {_reconnects} of {MaxReconnects})"));
         _reconnect().PipeTo(Self, success: ok => new ReconnectDone(ok), failure: _ => new ReconnectDone(false));
     }
 

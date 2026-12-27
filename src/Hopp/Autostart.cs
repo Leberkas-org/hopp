@@ -21,7 +21,7 @@ internal sealed class Autostart(string name, string exe, Action removeOldTask, L
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
             {
-                log.Write($"Autostart nicht lesbar: {e.Message}");
+                log.Write(Language.Text($"Autostart nicht lesbar: {e.Message}", $"Start with Windows not readable: {e.Message}"));
                 return false;
             }
         }
@@ -38,7 +38,7 @@ internal sealed class Autostart(string name, string exe, Action removeOldTask, L
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException or Win32Exception)
         {
-            log.Write($"Autostart nicht geändert: {e.Message}");
+            log.Write(Language.Text($"Autostart nicht geändert: {e.Message}", $"Start with Windows not changed: {e.Message}"));
         }
     }
 

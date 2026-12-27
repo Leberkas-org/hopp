@@ -14,7 +14,7 @@ internal sealed class TrayDisplay
 {
     private readonly SettingsStore _settings;
     private readonly TrayIcon _icon = new();
-    private HeadsetState _state = new HeadsetState.Unknown("wird gelesen");
+    private HeadsetState _state = new HeadsetState.Unknown(Language.Text("wird gelesen", "reading"));
     private (HeadsetState, Color, int)? _drawn;
 
     public TrayDisplay(Application application, SettingsStore settings, Action toggleFlyout)
@@ -49,8 +49,8 @@ internal sealed class TrayDisplay
         _icon.Icon = new WindowIcon(image);
         _icon.ToolTipText = _state switch
         {
-            HeadsetState.InUse use => $"Hopp: Akku {use.Battery} %",
-            HeadsetState.NotInUse => "Hopp: Headset aus oder in der Station",
+            HeadsetState.InUse use => Language.Text($"Hopp: Akku {use.Battery} %", $"Hopp: battery {use.Battery}%"),
+            HeadsetState.NotInUse => Language.Text("Hopp: Headset aus oder in der Station", "Hopp: Headset off or in its dock"),
             _ => $"Hopp: {_state.Describe()}",
         };
     }

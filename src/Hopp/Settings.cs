@@ -58,7 +58,7 @@ internal sealed class SettingsStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _log.Write($"Einstellungen nicht gespeichert: {e.Message}");
+            _log.Write(Language.Text($"Einstellungen nicht gespeichert: {e.Message}", $"Settings not saved: {e.Message}"));
         }
     }
 
@@ -71,7 +71,7 @@ internal sealed class SettingsStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
-            _log.Write($"Einstellungen nicht lesbar: {e.Message}");
+            _log.Write(Language.Text($"Einstellungen nicht lesbar: {e.Message}", $"Settings not readable: {e.Message}"));
             return new Settings();
         }
     }

@@ -24,7 +24,7 @@ internal sealed class NovaProProtocol : HeadsetProtocol
             0x01 => new HeadsetState.NotInUse(), // Akku ist dann immer 0
             // 08 = ohne Kabel, 04 = am Kabel und voll, 02 = lädt am Kabel (nur laut HeadsetControl)
             0x08 or 0x04 or 0x02 => new HeadsetState.InUse(Math.Min((int)report[6], 8) * 100 / 8),
-            var other => new HeadsetState.Unknown($"unbekannter Wert 0x{other:x2}"),
+            var other => new HeadsetState.Unknown(Language.Text($"unbekannter Wert 0x{other:x2}", $"unknown value 0x{other:x2}")),
         };
     }
 }

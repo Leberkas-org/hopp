@@ -52,7 +52,7 @@ internal sealed partial class WindowsAudioOutputs : IAudioOutputs
         foreach (var role in roles)
         {
             if (enumerator.GetDefaultAudioEndpoint(Render, role, out var device) != 0 || device!.GetId() != id)
-                throw new InvalidOperationException("Windows hat das Gerät nicht übernommen");
+                throw new InvalidOperationException(Language.Text("Windows hat das Gerät nicht übernommen", "Windows did not accept the device"));
         }
     }
 

@@ -81,5 +81,5 @@ internal sealed class App(
 /// <summary>Schreibt Fehler aus den Aktoren ins Protokoll.</summary>
 internal sealed class ErrorLogActor : ReceiveActor
 {
-    public ErrorLogActor(Log log) => Receive<Akka.Event.Error>(e => log.Write($"Fehler: {e.Message} {e.Cause?.Message}"));
+    public ErrorLogActor(Log log) => Receive<Akka.Event.Error>(e => log.Write(Language.Text($"Fehler: {e.Message} {e.Cause?.Message}", $"Error: {e.Message} {e.Cause?.Message}")));
 }
