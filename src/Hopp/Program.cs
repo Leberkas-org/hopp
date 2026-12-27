@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Hopp.Headsets;
 using Hopp.Station;
+using Velopack;
 
 namespace Hopp;
 
@@ -30,10 +31,22 @@ internal static partial class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // Muss zuerst laufen: Installation und Update rufen das Programm mit eigenen Argumenten auf und erwarten, dass es
+        // sich gleich beendet. Ein wartendes Update spielt Hopp selbst ein, sonst würde schon ein zweiter Start oder
+        // --once das laufende Programm neu starten.
+        var firstRun = false;
+        VelopackApp.Build()
+            .SetAutoApplyOnStartup(false)
+            .OnFirstRun(_ => firstRun = true)
+            .OnBeforeUninstallFastCallback(_ => CreateAutostart(new Log(LogFile)).Set(false))
+            .Run();
+
         switch (args)
         {
             case []:
-                return Run();
+                return Run(firstRun, null);
+            case [Updater.AfterUpdate, var output]:
+                return Run(false, output);
             case ["--once"]:
                 var state = OneTimeQuery.RunAsync(new HidStationFinder(), TimeSpan.FromSeconds(7)).GetAwaiter().GetResult();
                 Console.WriteLine(state.Describe());
@@ -48,7 +61,15 @@ internal static partial class Program
         }
     }
 
-    private static int Run()
+    private static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
+    private static string LogFile => Path.Combine(Folder, "Hopp.log");
+
+    // Installiert ist das ...\HoppApp\current\Hopp.exe, der Pfad bleibt bei Updates gleich.
+    private static Autostart CreateAutostart(Log log) =>
+        new(Name, Environment.ProcessPath!, () => Autostart.RemoveTask(Name), log);
+
+    /// <param name="afterUpdate">Nach einem Update <see cref="Updater.Keep"/> oder <see cref="Updater.Switch"/>, sonst null.</param>
+    private static int Run(bool firstRun, string? afterUpdate)
     {
         // Vor Windows 11 24H2 öffnet Windows trotz Manifest eine Konsole nur für dieses Programm.
         if (GetConsoleProcessList(new uint[2], 2) == 1) FreeConsole();
@@ -61,13 +82,15 @@ internal static partial class Program
             return 0;
         }
 
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
-        var log = new Log(Path.Combine(folder, "Hopp.log"));
+        var log = new Log(LogFile);
         try
         {
-            log.Write("Überwachung gestartet");
-            var settings = new SettingsStore(Path.Combine(folder, "settings.json"), log);
-            var result = AppBuilder.Configure(() => new App(instance, log, settings))
+            log.Write($"Überwachung gestartet, Version {typeof(Program).Assembly.GetName().Version?.ToString(3)}");
+            var updates = new GithubUpdates();
+            if (afterUpdate is null && Updater.InstallWaiting(updates, log)) return 0;
+
+            var settings = new SettingsStore(Path.Combine(Folder, "settings.json"), log);
+            var result = AppBuilder.Configure(() => new App(instance, log, settings, updates, CreateAutostart(log), firstRun, afterUpdate))
                 .UsePlatformDetect()
                 .StartWithClassicDesktopLifetime([]);
             log.Write("Überwachung beendet");

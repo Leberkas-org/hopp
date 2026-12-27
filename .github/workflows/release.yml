@@ -1,0 +1,51 @@
+# Baut und veröffentlicht das Installationsprogramm, sobald eine Version wie v1.2.0 als Tag ankommt.
+# Installierte Kopien holen sich die neue Fassung danach von selbst.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+      TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Testen
+        run: dotnet test tests/Hopp.Tests
+
+      - name: Bauen
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          "VERSION=$version" >> $env:GITHUB_ENV
+          ./publish.ps1 -Version $version
+
+      # Dieselbe Fassung wie die Bibliothek im Programm.
+      - name: vpk installieren
+        run: |
+          $vpk = ([xml](Get-Content Directory.Packages.props)).SelectSingleNode("//PackageVersion[@Include='Velopack']").Version
+          dotnet tool install -g vpk --version $vpk
+
+      # Für kleine Teilupdates. Vor der ersten Veröffentlichung gibt es noch nichts zu holen.
+      - name: Vorherige Fassung holen
+        run: vpk download github --repoUrl $env:REPOSITORY --token $env:TOKEN
+
+      # Die Kennung HoppApp darf sich nie ändern, sonst finden installierte Kopien keine Updates mehr.
+      # Hopp ginge nicht: Der Ordner wird beim Entfernen gelöscht und enthält schon die Einstellungen.
+      - name: Packen
+        run: vpk pack -u HoppApp -v $env:VERSION -p publish -e Hopp.exe --packTitle Hopp --packAuthors Hopp --icon src/Hopp/hopp.ico --shortcuts StartMenuRoot
+
+      - name: Veröffentlichen
+        run: vpk upload github --repoUrl $env:REPOSITORY --token $env:TOKEN --publish --releaseName "Hopp $env:VERSION" --tag $env:GITHUB_REF_NAME

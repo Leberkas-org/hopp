@@ -118,6 +118,23 @@ public class ActorTests : TestKit
         Assert.Equal(5, states.Count);
     }
 
+    [Fact]
+    public void Restart_for_an_update_keeps_the_output_while_not_in_use()
+    {
+        var audio = CreateTestProbe();
+        Action<HeadsetState> display = _ => { };
+        var log = _log;
+        var idle = Props.Create(() => new Idle());
+        var toProbe = Props.Create(() => new Forwarder(Props.Empty, audio.Ref));
+        var headset = Sys.ActorOf(Props.Create(() => new HeadsetActor(idle, toProbe, display, log, false)));
+
+        headset.Tell(new HeadsetState.Unknown("wird gelesen"));
+        headset.Tell(new HeadsetState.NotInUse());
+        audio.ExpectNoMsg(TimeSpan.FromMilliseconds(200));
+        headset.Tell(new HeadsetState.InUse(100));
+        audio.ExpectMsg(new AudioActor.Switch(true));
+    }
+
     private IActorRef StartAudio(FakeOutputs outputs, int retryMs = 50)
     {
         var retry = TimeSpan.FromMilliseconds(retryMs);

@@ -13,21 +13,13 @@ Ein Klick auf das Symbol (ab 20 % rot) öffnet die Auswahl der Tonausgaben, auf 
 
 ## Voraussetzungen
 
-- Windows 11
-- Zum Bauen: .NET 10 SDK und Visual Studio Build Tools mit C++
+Windows 11
 
 ## Einrichten
 
-Die Befehle in PowerShell im Projektordner ausführen.
+[Hopp herunterladen](https://github.com/Leberkas-org/hopp/releases/latest/download/HoppApp-win-Setup.exe), starten, die beiden Tonausgaben wählen und `Mit Windows starten` einschalten. Updates kommen automatisch.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\publish.ps1
-powershell -ExecutionPolicy Bypass -File .\install-autostart.ps1
-```
-
-Danach `publish\Hopp.exe` starten und die beiden Tonausgaben wählen.
-
-Nur für das A50, als Administrator: automatisches Neuverbinden, falls die Station nach einem PC-Neustart nicht antwortet.
+Nur für das A50: automatisches Neuverbinden, falls die Station nach einem PC-Neustart nicht antwortet. Dafür dieses Projekt herunterladen und im Projektordner in PowerShell als Administrator ausführen:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install-reconnect.ps1 -User "$env:USERDOMAIN\$env:USERNAME" -ResultFile "$env:TEMP\a50-install.txt"
@@ -37,7 +29,11 @@ powershell -ExecutionPolicy Bypass -File .\install-reconnect.ps1 -User "$env:USE
 
 ## Entfernen
 
-Die Aufgaben `Hopp` und `A50 Station neu verbinden` in der Aufgabenplanung und die Ordner `%LOCALAPPDATA%\Hopp` und `C:\Program Files\A50astro` löschen.
+Hopp in den Windows-Einstellungen unter Apps deinstallieren. Danach die Aufgabe `A50 Station neu verbinden` in der Aufgabenplanung und die Ordner `%LOCALAPPDATA%\Hopp` und `C:\Program Files\A50astro` löschen.
+
+## Selbst bauen
+
+`publish.ps1` baut nach `publish`. Nötig sind das .NET 10 SDK und die Visual Studio Build Tools mit C++.
 
 ## Hinweise
 

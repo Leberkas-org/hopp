@@ -26,6 +26,7 @@ internal sealed class FlyoutWindow : Window
 
     private readonly SettingsStore _settings;
     private readonly IAudioOutputs _outputs;
+    private readonly Autostart _autostart;
     private readonly Log _log;
     private readonly TextBlock _inUseLabel = new() { FontSize = 12 }, _notInUseLabel = new() { FontSize = 12, Text = "Headset aus oder in der Station" };
     private readonly TextBlock _problem = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20, 14, 20, 0) };
@@ -48,10 +49,11 @@ internal sealed class FlyoutWindow : Window
         }
     }
 
-    public FlyoutWindow(SettingsStore settings, IAudioOutputs outputs, Log log)
+    public FlyoutWindow(SettingsStore settings, IAudioOutputs outputs, Autostart autostart, Log log)
     {
         _settings = settings;
         _outputs = outputs;
+        _autostart = autostart;
         _log = log;
 
         Title = "Hopp";
@@ -146,11 +148,12 @@ internal sealed class FlyoutWindow : Window
         };
         Grid.SetColumn(rows, 1);
 
-        var calls = new ToggleSwitch { IsChecked = current.SwitchCalls, OnContent = null, OffContent = null, MinWidth = 0 };
-        calls.Resources["ToggleSwitchFillOn"] = calls.Resources["ToggleSwitchFillOnPointerOver"] = _colors.Accent;
-        calls.Resources["ToggleSwitchFillOnPressed"] = _colors.Accent;
-        calls.Resources["ToggleSwitchKnobFillOn"] = calls.Resources["ToggleSwitchKnobFillOnPointerOver"] = _colors.OnAccent;
-        calls.IsCheckedChanged += (_, _) => Change(s => s with { SwitchCalls = calls.IsChecked == true });
+        var calls = Toggle(current.SwitchCalls, on => Change(s => s with { SwitchCalls = on }));
+        var autostart = Toggle(_autostart.IsOn, on =>
+        {
+            _autostart.Set(on);
+            Build(); // zeigt den tatsächlichen Zustand, falls Windows die Änderung ablehnt
+        });
 
         Content = new Border
         {
@@ -170,7 +173,7 @@ internal sealed class FlyoutWindow : Window
                     new StackPanel
                     {
                         Margin = new Thickness(20, 6, 14, 8),
-                        Children = { Line("Anrufe mit umschalten", calls), Line("Akkufarbe", ColorDots(current.Color)) },
+                        Children = { Line("Anrufe mit umschalten", calls), Line("Mit Windows starten", autostart), Line("Akkufarbe", ColorDots(current.Color)) },
                     },
                 },
             },
@@ -307,9 +310,20 @@ internal sealed class FlyoutWindow : Window
         return button;
     }
 
+    private ToggleSwitch Toggle(bool isOn, Action<bool> change)
+    {
+        var toggle = new ToggleSwitch { IsChecked = isOn, OnContent = null, OffContent = null, MinWidth = 0 };
+        toggle.Resources["ToggleSwitchFillOn"] = toggle.Resources["ToggleSwitchFillOnPointerOver"] = _colors.Accent;
+        toggle.Resources["ToggleSwitchFillOnPressed"] = _colors.Accent;
+        toggle.Resources["ToggleSwitchKnobFillOn"] = toggle.Resources["ToggleSwitchKnobFillOnPointerOver"] = _colors.OnAccent;
+        toggle.IsCheckedChanged += (_, _) => change(toggle.IsChecked == true);
+        return toggle;
+    }
+
     private static Grid Line(string text, Control control)
     {
         control.HorizontalAlignment = HorizontalAlignment.Right;
+        Avalonia.Automation.AutomationProperties.SetName(control, text);
         return new Grid
         {
             Height = 44,

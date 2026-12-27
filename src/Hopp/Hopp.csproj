@@ -5,6 +5,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>hopp.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Die echte Version setzt publish.ps1 -Version. -->
+    <Version>0.0.0</Version>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
@@ -13,6 +15,7 @@
     <PackageReference Include="Akka" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Velopack" />
     <InternalsVisibleTo Include="Hopp.Tests" />
   </ItemGroup>
 </Project>

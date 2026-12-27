@@ -8,10 +8,11 @@ namespace Hopp;
 internal sealed class HeadsetActor : ReceiveActor
 {
     private HeadsetState? _last;
-    private bool? _lastInUse; // bleibt bei Unknown erhalten, damit danach nicht erneut umgeschaltet wird
+    private bool? _lastInUse; // zuletzt umgeschaltet; bleibt bei Unknown erhalten, damit danach nicht erneut umgeschaltet wird
 
-    public HeadsetActor(Props station, Props audio, Action<HeadsetState> display, Log log)
+    public HeadsetActor(Props station, Props audio, Action<HeadsetState> display, Log log, bool? lastInUse = null)
     {
+        _lastInUse = lastInUse;
         var audioActor = Context.ActorOf(audio, "audio");
         Context.ActorOf(station, "station");
 

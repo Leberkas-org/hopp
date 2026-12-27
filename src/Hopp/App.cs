@@ -14,7 +14,9 @@ using Hopp.Ui;
 namespace Hopp;
 
 /// <summary>Verbindet Oberfläche und Aktoren. Die Aktoren melden sich nur über den Dispatcher.</summary>
-internal sealed class App(SingleInstance instance, Log log, SettingsStore settings) : Application
+internal sealed class App(
+    SingleInstance instance, Log log, SettingsStore settings, IUpdates updates, Autostart autostart,
+    bool firstRun, string? afterUpdate) : Application
 {
     private readonly WindowsAudioOutputs _outputs = new();
 
@@ -36,10 +38,12 @@ internal sealed class App(SingleInstance instance, Log log, SettingsStore settin
 
     private void Start(IClassicDesktopStyleApplicationLifetime desktop)
     {
-        var flyout = new FlyoutWindow(settings, _outputs, log);
+        var flyout = new FlyoutWindow(settings, _outputs, autostart, log);
         var tray = new TrayDisplay(this, settings, flyout.Toggle);
+        HeadsetState? current = null;
         Action<HeadsetState> display = state => Dispatcher.UIThread.Post(() =>
         {
+            current = state;
             tray.Update(state);
             flyout.Update(state);
         });
@@ -51,7 +55,15 @@ internal sealed class App(SingleInstance instance, Log log, SettingsStore settin
 
         var station = Props.Create(() => new StationActor(new HidStationFinder(), StationReset.RunAsync, new StationTimings(), log));
         var audio = Props.Create(() => new AudioActor(_outputs, settings, TimeSpan.FromSeconds(10), log));
-        system.ActorOf(Props.Create(() => new HeadsetActor(station, audio, display, log)), "headset");
+        // Hopp startet sich nur neu, während das Headset aus ist. Dieser Zustand ist dann schon umgeschaltet.
+        bool? lastInUse = afterUpdate == Updater.Keep ? false : null;
+        system.ActorOf(Props.Create(() => new HeadsetActor(station, audio, display, log, lastInUse)), "headset");
+
+        var updater = new Updater(updates, () => current is HeadsetState.NotInUse && !flyout.IsVisible,
+            () => desktop.Shutdown(), new UpdateTimings(), log);
+        _ = updater.RunAsync(checkNow: afterUpdate is null);
+        // Das Symbol liegt nach der Installation meist versteckt im Menü der Taskleiste.
+        if (firstRun) Dispatcher.UIThread.Post(flyout.Open);
 
         _ = instance.ListenAsync(command => Dispatcher.UIThread.Post(() =>
         {

@@ -7,7 +7,7 @@ Sets the Windows default output device to match whether the headset is in use, w
 ## Requirements
 
 ### Requirement: Switch output on state change
-The system SHALL set the configured output as Windows default for sound at program start and whenever the headset changes between in use and not in use.
+The system SHALL set the configured output as Windows default for sound at program start and whenever the headset changes between in use and not in use. A restart by which a running program installs an update SHALL NOT count as a program start.
 
 #### Scenario: Headset comes into use
 - **WHEN** the state changes to in use
@@ -16,6 +16,14 @@ The system SHALL set the configured output as Windows default for sound at progr
 #### Scenario: Headset no longer in use
 - **WHEN** the state changes to not in use
 - **THEN** the "not in use" output becomes the default device
+
+#### Scenario: Restart for an update
+- **WHEN** the user has selected another output in Windows and Hopp restarts for an update while the headset stays not in use
+- **THEN** the user's selection stays
+
+#### Scenario: Headset switched on during the restart
+- **WHEN** the headset comes into use while Hopp restarts for an update
+- **THEN** the "in use" output becomes the default device
 
 ### Requirement: Switch calls
 The system SHALL switch the Windows default device for communications only when the user has turned this on. Without its own choice, the call device SHALL be the same as the sound output.
