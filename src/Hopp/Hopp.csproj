@@ -17,5 +17,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Velopack" />
     <InternalsVisibleTo Include="Hopp.Tests" />
+    <!-- The licenses of the libraries require their notices to be shipped. -->
+    <None Include="..\..\LICENSE.txt;..\..\THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

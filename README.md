@@ -2,7 +2,12 @@
 
 # Hopp
 
-[Project page with demo](https://leberkas-org.github.io/hopp/)
+[![Release](https://img.shields.io/github/v/release/Leberkas-org/hopp)](https://github.com/Leberkas-org/hopp/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Leberkas-org/hopp/total)](https://github.com/Leberkas-org/hopp/releases)
+[![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)](#install)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE.txt)
+[![Homepage](https://img.shields.io/badge/homepage-Hopp-0078D4)](https://leberkas-org.github.io/hopp/)
+
 
 Switches the Windows audio output depending on whether the headset is in use, and shows its battery level in the taskbar.
 
@@ -23,20 +28,9 @@ Requires Windows 11.
 
 Updates are automatic.
 
-### A50 not detected after a restart?
-
-Hopp can reconnect the station by itself. This needs a one-time setup:
-
-1. [Download the project](https://github.com/Leberkas-org/hopp/archive/refs/heads/main.zip) and extract it.
-2. Open PowerShell as administrator in the extracted folder and run:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install-reconnect.ps1
-```
-
 ## Uninstall
 
-Uninstall Hopp in the Windows settings under Apps. Then delete the task `Reconnect A50 station` in Task Scheduler and the folders `%LOCALAPPDATA%\Hopp` and `C:\Program Files\A50astro`.
+Uninstall Hopp in the Windows settings under Apps, then delete the folder `%LOCALAPPDATA%\Hopp`.
 
 ## Command line and log
 
@@ -49,3 +43,7 @@ Uninstall Hopp in the Windows settings under Apps. Then delete the task `Reconne
 ## Notes
 
 The USB protocol comes from the documentation of [HeadsetControl](https://github.com/Sapd/HeadsetControl). Unofficial project, not affiliated with Logitech, Astro or SteelSeries.
+
+## License
+
+Copyright (C) 2026 Christian Dirnhofer and tomalf1985. Licensed under the [AGPL-3.0](LICENSE.txt) (AGPL-3.0-only).
