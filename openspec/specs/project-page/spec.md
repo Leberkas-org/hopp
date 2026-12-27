@@ -1,10 +1,10 @@
-# Spec Delta
+# project-page Specification
 
 ## Purpose
 
 Presents Hopp to people who do not know it yet and gives them the latest installer.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Download the latest version
 The page SHALL offer the installer of the latest release and show its version.
@@ -43,12 +43,41 @@ The page SHALL show the flyout above a taskbar in dark and light. Visitors SHALL
 - **WHEN** the visitor lowers the battery to 20 % or less
 - **THEN** the battery icon turns red
 
-### Requirement: Explain setup
-The page SHALL name the supported headsets and explain in German how to install Hopp, including the Windows warning for unsigned programs.
+### Requirement: Explain the program
+The page SHALL say what Hopp does, name the supported headsets and explain how to install it, including the Windows warning for unsigned programs.
 
 #### Scenario: Windows warns
-- **WHEN** a visitor reads the setup steps
+- **WHEN** a visitor reads the installation note
 - **THEN** they learn that Windows may warn about the installer, why it does and how to continue
+
+### Requirement: German and English
+The page, the demo, the Impressum and the privacy notice SHALL be available in German and English. Visitors whose browser does not list German SHALL get the English page, and every page SHALL link to the other language.
+
+#### Scenario: English browser
+- **WHEN** a visitor without German in the browser settings opens the page address
+- **THEN** the English page opens
+
+#### Scenario: Language switched by hand
+- **WHEN** this visitor switches to German
+- **THEN** the German page opens and stays
+
+### Requirement: Donations
+The page SHALL link to GitHub Sponsors and Ko-fi and say that donating is voluntary.
+
+#### Scenario: Donation link
+- **WHEN** a visitor clicks one of the two links
+- **THEN** the donation page of `Dirnei` opens at that provider
+
+### Requirement: Impressum and privacy
+The page SHALL link to an Impressum with name, address and email of the person responsible, and to a privacy notice covering the page and the update check of the program.
+
+#### Scenario: Impressum opened
+- **WHEN** a visitor clicks the link in the footer
+- **THEN** they see the contact details and the privacy notice
+
+#### Scenario: Contact details missing
+- **WHEN** the page is built without name, address or email
+- **THEN** the update fails visibly and nothing is published
 
 ### Requirement: No third-party requests
 The page SHALL load everything it shows from its own address.

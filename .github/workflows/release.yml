@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # startet die Projektseite
 
 jobs:
   release:
@@ -49,3 +50,9 @@ jobs:
 
       - name: Veröffentlichen
         run: vpk upload github --repoUrl $env:REPOSITORY --token $env:TOKEN --publish --releaseName "Hopp $env:VERSION" --tag $env:GITHUB_REF_NAME
+
+      # Eine Veröffentlichung aus einem Ablauf heraus startet keine anderen Abläufe, deshalb ausdrücklich.
+      - name: Projektseite aktualisieren
+        run: gh workflow run pages.yml --ref main --repo $env:GITHUB_REPOSITORY
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopp: switches your audio output automatically</title>
+<meta name="description" content="On Windows 11, Hopp switches the audio output automatically when your headset is turned on or off, and shows the battery level in the taskbar.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23ffd326'/%3E%3Cg transform='translate(6.4 7) scale(.8)' stroke='%2317140a' fill='none'%3E%3Cpath d='M14 37C14 7 50 7 50 37' stroke-width='6'/%3E%3Ccircle cx='14' cy='46' r='9' stroke-width='5' fill='%2317140a'/%3E%3Ccircle cx='50' cy='46' r='9' stroke-width='5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="de" href="../">
+</head>
+<body>
+<header class="intro">
+  <a class="language" href="../index.html#de" lang="de" hreflang="de">Deutsch</a>
+  <h1><svg viewBox="2 12 60 46" aria-hidden="true"><path d="M14 37C14 7 50 7 50 37" stroke="#17140a" stroke-width="6" fill="none"/><circle cx="14" cy="46" r="11.5" fill="#17140a"/><circle cx="50" cy="46" r="9" fill="none" stroke="#17140a" stroke-width="5"/></svg>Hopp</h1>
+  <div>
+    <p class="lead">Hopp switches the Windows audio output automatically when your headset is turned on or off, and shows the battery level in the taskbar.</p>
+    <!-- Siehe ../index.html -->
+    <!--download--><p class="get"><strong>Download coming soon.</strong> <span>For Windows 11, free</span></p><!--release <p class="get"><a class="solid" href="{{DOWNLOAD}}">Download Hopp</a> <span>Version {{VERSION}} for Windows 11, free</span></p> /download-->
+  </div>
+</header>
+
+<main>
+  <section aria-label="Try Hopp">
+    <div class="try">
+      <button class="outline" id="headset" type="button"></button>
+      <div class="level"><label for="level">Battery</label><input id="level" type="range" min="0" max="100" value="75"><output for="level" id="percent"></output></div>
+    </div>
+    <div class="scenes">
+      <div class="scene dark" role="group" aria-label="Dark taskbar"></div>
+      <div class="scene light" role="group" aria-label="Light taskbar"></div>
+    </div>
+  </section>
+
+  <div class="facts">
+    <section>
+      <h2>Features</h2>
+      <ul>
+        <li>One audio output for headset on, one for headset off</li>
+        <li>Separate devices for calls, if you like</li>
+        <li>Battery level as a taskbar icon, red at 20% or less</li>
+        <li>Starts with Windows and updates itself</li>
+        <li>Works without G HUB and SteelSeries GG</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Supported headsets</h2>
+      <table>
+        <thead><tr><th scope="col">Headset</th><th scope="col">counts as on</th><th scope="col">counts as off</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Astro A50 (Gen 5)</th><td>out of its dock</td><td>in its dock</td></tr>
+          <tr><th scope="row">SteelSeries Arctis Nova Pro Wireless</th><td>turned on</td><td>turned off</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Installation</h2>
+      <p>Run the installer and choose the two audio outputs. Windows may show a warning because Hopp is not signed. In that case, click “More info”, then “Run anyway”.</p>
+    </section>
+    <section>
+      <h2>Support</h2>
+      <p>Hopp is free. If you like, you can support its development with a donation.</p>
+      <p class="donate"><a class="outline" href="https://github.com/sponsors/Dirnei">GitHub Sponsors</a> <a class="outline" href="https://ko-fi.com/Dirnei">Ko-fi</a></p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <span>Unofficial project, not affiliated with Logitech, Astro or SteelSeries.</span>
+  <nav>
+    <a href="imprint.html">Imprint and privacy</a>
+    <a class="github" href="https://github.com/Leberkas-org/hopp" aria-label="Source code on GitHub" title="Source code on GitHub"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg></a>
+  </nav>
+</footer>
+
+<script src="../demo.js"></script>
+</body>
+</html>

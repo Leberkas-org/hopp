@@ -10,13 +10,13 @@ See proposal.md for motivation. The design is the mockup at https://claude.ai/ar
 - Plain HTML, CSS and JavaScript that can be opened from disk.
 
 **Non-Goals:**
-- A site generator, several pages, an English version, own domain, visitor statistics.
+- A site generator, own domain, visitor statistics.
 
 ## Decisions
 
-**Static files in `site/`, one placeholder step.** The workflow copies the folder and fills in version and download link. Alternatives: a site generator is too much for one page. Asking the GitHub API in the browser would contact another server on every visit.
+**Static files in `site/`, one placeholder step.** The workflow runs `.github/build-page.mjs`, which copies the folder and fills in version and download link. Alternatives: a site generator is too much for one page. Asking the GitHub API in the browser would contact another server on every visit.
 
-**What stays from the mockup.** Yellow page, logo, both scenes, the headset switch and the battery slider. The comparison of five tray icons goes, because "Number and battery" was chosen. Its drawing code for the other four goes too. All text becomes German. The flyout is matched to the real one, including the switch "Mit Windows starten", and uses neutral device names.
+**What stays from the mockup.** Yellow page, logo, both scenes, the headset switch and the battery slider. The comparison of five tray icons goes, because "Number and battery" was chosen. Its drawing code for the other four goes too. The flyout is matched to the real one, including the switch "Mit Windows starten", and uses neutral device names.
 
 **Download link from the release itself.** The workflow reads the latest release and takes the file whose name ends in `Setup.exe`, linked through `releases/latest/download/<name>`. The link stays correct even if a page update is missed. "No release" (404) gives the "coming soon" version, any other error stops the workflow.
 
@@ -24,9 +24,13 @@ See proposal.md for motivation. The design is the mockup at https://claude.ai/ar
 
 **Font served from `site/`.** Outfit is used for the heading only, as one WOFF2 file with its license beside it. The mockup loads it from Google, which would send visitors' IP addresses there.
 
+**One HTML file per language, shared style and demo.** The German pages are in `site/`, the English ones in `site/en/`. `demo.js` holds the demo's texts in both languages and picks them by the page's language. Texts are written directly in the pages, so each reads naturally and works without JavaScript. The German page forwards other browsers to the English one, and the link back carries `#de` so that it stays. This needs no stored preference, so no consent either.
+
+**Contact details from the environment.** `build-page.mjs` fills them into `site/impressum.html` from `IMPRESSUM_NAME`, `IMPRESSUM_ADDRESS` and `IMPRESSUM_EMAIL` and stops if one is missing. This keeps a private address out of the Git history, where it could not be removed later. They are secrets, because plain variables appear in the public build log.
+
 ## Risks / Trade-offs
 
-- [Pages is not enabled and only a repository admin can do it] → first task. Until then the deployment fails but nothing else does.
+- [Pages is not enabled and only a repository admin can do it] → has to be done once before the first push. Until then the deployment fails but nothing else does.
 - [The page drifts from the real flyout] → accepted, it is a demo. Changes to the flyout should be checked against it.
 - [Two updates at once] → the workflow allows one deployment at a time.
 - [The battery number uses Segoe UI, which other systems lack] → a system font is used there and looks slightly different.
