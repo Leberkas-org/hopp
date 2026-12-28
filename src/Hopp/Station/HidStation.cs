@@ -5,11 +5,18 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Hopp.Station;
 
-internal sealed class HidStation(HeadsetProtocol protocol, SafeFileHandle handle) : IStation
+internal sealed partial class HidStation(HeadsetProtocol protocol, string path, SafeFileHandle handle) : IStation
 {
     private readonly FileStream _stream = new(handle, FileAccess.ReadWrite, 0, true);
+    private Task _control = Task.CompletedTask;
+
+    [LibraryImport("hid.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static partial bool HidD_SetOutputReport(SafeFileHandle handle, byte[] report, int length);
 
     public HeadsetProtocol Protocol => protocol;
+
+    public string Path => path;
 
     public async Task<byte[]> ReadAsync()
     {
@@ -21,7 +28,29 @@ internal sealed class HidStation(HeadsetProtocol protocol, SafeFileHandle handle
 
     public async Task WriteAsync(byte[] report) => await _stream.WriteAsync(report);
 
+    public Task WriteControlAsync(byte[] report)
+    {
+        // The call blocks. A hanging one must not take up another thread with every poll.
+        if (!_control.IsCompleted) return Task.FromException(new IOException(Language.Text("Vorheriger Aufruf läuft noch", "Previous call is still running")));
+        return _control = Task.Run(() =>
+        {
+            if (!HidD_SetOutputReport(handle, report, report.Length)) throw WindowsError.Create(Marshal.GetLastPInvokeError());
+        });
+    }
+
     public void Dispose() => _stream.Dispose();
+}
+
+/// <summary>Carries the Windows error code in an <see cref="IOException"/>, the way .NET does itself.</summary>
+internal static class WindowsError
+{
+    private const int Win32 = unchecked((int)0x80070000), CodeMask = 0xffff;
+
+    public static IOException Create(int code, string prefix = "") => new(prefix + new Win32Exception(code).Message, Win32 | code);
+
+    /// <summary>The message with the error code, if Windows gave one.</summary>
+    public static string Describe(Exception e) =>
+        (e.HResult & ~CodeMask) == Win32 ? Language.Text($"{e.Message} (Fehler {e.HResult & CodeMask})", $"{e.Message} (error {e.HResult & CodeMask})") : e.Message;
 }
 
 internal sealed partial class HidStationFinder : IStationFinder
@@ -64,10 +93,10 @@ internal sealed partial class HidStationFinder : IStationFinder
                 if (!protocol.Matches(lower, caps.UsagePage)) continue;
 
                 var handle = CreateFile(path, ReadWrite, ShareReadWrite, 0, OpenExisting, Overlapped, 0);
-                if (!handle.IsInvalid) return new HidStation(protocol, handle);
+                if (!handle.IsInvalid) return new HidStation(protocol, path, handle);
                 var error = Marshal.GetLastPInvokeError();
                 handle.Dispose();
-                throw new IOException(Language.Text($"{protocol.Name} nicht lesbar: {new Win32Exception(error).Message}", $"{protocol.Name} not readable: {new Win32Exception(error).Message}"));
+                throw WindowsError.Create(error, Language.Text($"{protocol.Name} nicht lesbar: ", $"{protocol.Name} not readable: "));
             }
         }
         return null;

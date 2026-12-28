@@ -7,8 +7,8 @@ internal sealed class A50Protocol : HeadsetProtocol
     public override byte[] Request { get; } = Pad(0x02, 0x0c, 0x03, 0x00, 0x06, 0x0c);
     public override TimeSpan PollInterval => TimeSpan.FromSeconds(2);
 
-    // After a PC restart the station sometimes stays silent until it is reconnected.
-    public override bool CanReconnect => true;
+    // After a PC restart the station sometimes stays silent until it is plugged in again.
+    public override bool CanRecover => true;
 
     public override bool Matches(string path, ushort usagePage) => path.Contains("vid_046d&pid_0b1c&mi_08");
 

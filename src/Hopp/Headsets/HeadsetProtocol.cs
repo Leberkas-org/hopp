@@ -15,8 +15,8 @@ internal abstract class HeadsetProtocol
 
     public abstract TimeSpan PollInterval { get; }
 
-    /// <summary>Does it help to reconnect the USB port of a silent station?</summary>
-    public virtual bool CanReconnect => false;
+    /// <summary>Does a connected station sometimes stay silent, so that recovery is worth trying?</summary>
+    public virtual bool CanRecover => false;
 
     /// <param name="path">Device path in lower case.</param>
     public abstract bool Matches(string path, ushort usagePage);

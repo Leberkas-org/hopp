@@ -12,13 +12,12 @@ public class ActorTests : TestKit
     private static readonly StationTimings Fast = new()
     {
         Poll = TimeSpan.FromMilliseconds(20), Silence = TimeSpan.FromMilliseconds(100),
-        Reopen = TimeSpan.FromMilliseconds(50), ReconnectWait = TimeSpan.Zero,
+        Reopen = TimeSpan.FromMilliseconds(50), Pause = TimeSpan.FromMinutes(1),
     };
 
     private readonly TempFolder _folder = new();
     private readonly Log _log;
     private readonly SettingsStore _settings;
-    private int _reconnects;
 
     public ActorTests()
     {
@@ -35,11 +34,10 @@ public class ActorTests : TestKit
 
     private void StartStation(StationTimings timings, params IStation?[] stations)
     {
-        Func<Task<bool>> reconnect = () => { Interlocked.Increment(ref _reconnects); return Task.FromResult(true); };
         var finder = new FakeFinder(stations);
         var log = _log;
         var probe = TestActor;
-        Sys.ActorOf(Props.Create(() => new Forwarder(Props.Create(() => new StationActor(finder, reconnect, timings, log)), probe)));
+        Sys.ActorOf(Props.Create(() => new Forwarder(Props.Create(() => new StationActor(finder, timings, log)), probe)));
     }
 
     [Fact]
@@ -65,35 +63,6 @@ public class ActorTests : TestKit
         ExpectMsg<HeadsetState.Unknown>();
         ExpectMsg(new HeadsetState.NotInUse());
         Assert.True(first.Disposed);
-    }
-
-    [Fact]
-    public void Silent_a50_is_reconnected_three_times_and_again_after_an_answer()
-    {
-        var station = new FakeStation(new A50Protocol());
-        StartStation(Fast, station);
-        for (var i = 0; i < 5; i++) ExpectMsg<HeadsetState.Unknown>();
-        Assert.Equal(3, _reconnects);
-
-        station.Send(0x02, 0x0c, 0x06, 0, 0x06, 0, 93, 0, 1);
-        FishForMessage(m => m is HeadsetState.NotInUse);
-        AwaitCondition(() => _reconnects == 6);
-    }
-
-    [Fact]
-    public void Reconnects_keep_their_distance()
-    {
-        StartStation(Fast with { ReconnectWait = TimeSpan.FromMinutes(1) }, new FakeStation(new A50Protocol()));
-        for (var i = 0; i < 4; i++) ExpectMsg<HeadsetState.Unknown>();
-        Assert.Equal(1, _reconnects);
-    }
-
-    [Fact]
-    public void Silent_nova_is_not_reconnected()
-    {
-        StartStation(Fast, new FakeStation(new NovaProProtocol()));
-        for (var i = 0; i < 3; i++) ExpectMsg<HeadsetState.Unknown>();
-        Assert.Equal(0, _reconnects);
     }
 
     [Fact]
