@@ -100,6 +100,15 @@ public sealed class AppTests : IDisposable
         Assert.Equal(("–", null, true), TaskbarBattery.Describe(new HeadsetState.Unknown("x")));
     }
 
+    [Theory]
+    [InlineData(1, 0, true)]
+    [InlineData(null, 0, true)]
+    [InlineData(0, 0, false)] // Start button
+    [InlineData(1, 1, false)] // widgets button
+    [InlineData(1, null, false)] // Windows shows the widgets button by default
+    public void Left_only_where_the_taskbar_is_free(object? alignment, object? widgets, bool expected) =>
+        Assert.Equal(expected, Taskbar.HasRoomOnTheLeft(alignment, widgets));
+
     [Fact]
     public void Low_battery_is_red_whatever_was_chosen()
     {

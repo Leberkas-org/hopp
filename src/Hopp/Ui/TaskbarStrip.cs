@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Avalonia;
@@ -29,23 +28,28 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
     private bool _tracking;
     private string? _tipText;
 
+    public bool Exists => _window != 0 && IsWindow(_window);
+
     /// <summary>
     /// Makes sure the window exists. True if it is new and has to be drawn. Fails while the quick settings are open and
     /// has to be repeated after a restart of the Explorer, which destroys the window; so call it regularly.
     /// </summary>
-    public bool Ensure()
+    /// <param name="error">Windows error code, 0 if there is none.</param>
+    public bool Ensure(out int error)
     {
+        error = 0;
         var bar = Taskbar.Handle;
         if (bar == 0) return false;
-        if (IsWindow(_window))
+        if (Exists)
         {
             KeepInFront(bar);
             return false;
         }
         Remove();
-        Register();
+        if (!Register(out error)) return false;
         _current = this;
         _window = CreateWindowEx(ExLayered | ExNoActivate, ClassName, null, Child | Visible | ClipSiblings, 0, 0, 1, 1, bar, 0, 0, 0);
+        if (_window == 0) error = Marshal.GetLastPInvokeError();
         return _window != 0;
     }
 
@@ -59,9 +63,11 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
     }
 
     /// <summary>Shows the image at a position inside the taskbar.</summary>
-    public void Draw(RenderTargetBitmap image, int x, int y)
+    /// <returns>False if Windows refused.</returns>
+    public bool Draw(RenderTargetBitmap image, int x, int y, out int error)
     {
-        if (_window == 0) return;
+        var drawn = false;
+        error = 0;
         var size = image.PixelSize;
         var header = new BitmapHeader { Size = sizeof(BitmapHeader), Width = size.Width, Height = -size.Height, Planes = 1, BitCount = 32 };
         var context = CreateCompatibleDC(0);
@@ -70,11 +76,13 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
         {
             image.CopyPixels(new PixelRect(size), pixels, size.Width * size.Height * 4, size.Width * 4);
             var old = SelectObject(context, bitmap);
-            UpdateLayeredWindow(_window, 0, new Pair(x, y), new Pair(size.Width, size.Height), context, default, 0, 0x01FF0000, PerPixelAlpha);
+            drawn = UpdateLayeredWindow(_window, 0, new Pair(x, y), new Pair(size.Width, size.Height), context, default, 0, 0x01FF0000, PerPixelAlpha);
+            if (!drawn) error = Marshal.GetLastPInvokeError();
             SelectObject(context, old);
             DeleteObject(bitmap);
         }
         DeleteDC(context);
+        return drawn;
     }
 
     public void SetTip(string text)
@@ -131,18 +139,20 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
         }
     }
 
-    private static void Register()
+    private static bool Register(out int error)
     {
-        if (_registered) return;
+        error = 0;
+        if (_registered) return true;
         fixed (char* name = ClassName)
         {
             var definition = new WindowClass
             {
                 Size = sizeof(WindowClass), Procedure = &Procedure, Cursor = LoadCursor(0, HandCursor), Name = (nint)name,
             };
-            if (RegisterClassEx(definition) == 0) throw new Win32Exception(Marshal.GetLastPInvokeError());
+            _registered = RegisterClassEx(definition) != 0;
+            if (!_registered) error = Marshal.GetLastPInvokeError();
         }
-        _registered = true;
+        return _registered;
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
@@ -207,7 +217,7 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
     [LibraryImport("user32.dll", EntryPoint = "RegisterClassExW", SetLastError = true)]
     private static partial ushort RegisterClassEx(in WindowClass definition);
 
-    [LibraryImport("user32.dll", EntryPoint = "CreateWindowExW", StringMarshalling = StringMarshalling.Utf16)]
+    [LibraryImport("user32.dll", EntryPoint = "CreateWindowExW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     private static partial nint CreateWindowEx(uint exStyle, string className, string? name, uint style,
         int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
 
@@ -238,7 +248,7 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
 
-    [LibraryImport("user32.dll")]
+    [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool UpdateLayeredWindow(nint window, nint screen, in Pair position, in Pair size,
         nint source, in Pair sourcePosition, uint key, in int blend, uint flags);

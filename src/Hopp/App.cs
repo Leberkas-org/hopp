@@ -39,14 +39,15 @@ internal sealed class App(
     private void Start(IClassicDesktopStyleApplicationLifetime desktop)
     {
         var flyout = new FlyoutWindow(settings, _outputs, autostart, log);
-        var tray = new TrayDisplay(this, settings, flyout.Toggle);
-        var left = new TaskbarBattery(settings, flyout.Toggle);
+        var left = new TaskbarBattery(settings, flyout.Toggle, log);
+        flyout.IsLeft = left.Refresh;
+        var tray = new TrayDisplay(this, settings, left, flyout.Toggle);
         HeadsetState? current = null;
         Action<HeadsetState> display = state => Dispatcher.UIThread.Post(() =>
         {
             current = state;
-            tray.Update(state);
             left.Update(state);
+            tray.Update(state);
             flyout.Update(state);
         });
 

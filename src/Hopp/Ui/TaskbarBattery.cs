@@ -18,16 +18,22 @@ internal sealed class TaskbarBattery
 
     private readonly SettingsStore _settings;
     private readonly TaskbarStrip _strip;
+    private readonly Log _log;
+    private bool _failed;
     private HeadsetState _state = new HeadsetState.Unknown(Language.Text("wird gelesen", "reading"));
     private (string, Color, bool, int, double)? _drawn;
 
-    public TaskbarBattery(SettingsStore settings, Action toggleFlyout)
+    public TaskbarBattery(SettingsStore settings, Action toggleFlyout, Log log)
     {
         _settings = settings;
+        _log = log;
         _strip = new TaskbarStrip(toggleFlyout);
+        Refresh();
         // The taskbar, its size and theme, and the settings can change at any time.
         new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (_, _) => Refresh()).Start();
     }
+
+    public bool IsShown { get; private set; }
 
     public void Update(HeadsetState state)
     {
@@ -47,25 +53,51 @@ internal sealed class TaskbarBattery
         return (percent is null ? "–" : $"{percent} %", percent, state is not HeadsetState.InUse);
     }
 
-    private void Refresh()
+    /// <summary>Brings the display up to date. False if it cannot be seen, then the icon in the notification area is needed.</summary>
+    public bool Refresh()
     {
-        if (!_settings.Current.LeftOfTaskbar)
+        if (!_settings.Current.LeftOfTaskbar || !Taskbar.HasRoomOnTheLeft())
         {
             _strip.Remove();
-            return;
+            _failed = false;
+            return IsShown = false;
         }
-        if (Taskbar.Find() is not { } bar) return;
-        if (_strip.Ensure()) _drawn = null;
+        return IsShown = Show();
+    }
+
+    private bool Show()
+    {
+        if (Taskbar.Find() is not { } bar) return false;
+        if (_strip.Ensure(out var error)) _drawn = null;
+        if (!_strip.Exists) return Failed(error);
 
         var light = Taskbar.IsLight();
         var (text, percent, dimmed) = Describe(_state);
         var color = percent is { } p ? BatteryStyle.For(p, _settings.Current.Color, light) : BatteryStyle.Automatic(light);
         _strip.SetTip($"Hopp: {_state.Describe()}");
         var next = (text, color, dimmed, bar.Bounds.Bottom - bar.Bounds.Top, bar.Scale);
-        if (next == _drawn) return;
-        _drawn = next;
+        if (next == _drawn) return true;
         using var image = Draw(text, color, dimmed, next.Item4, bar.Scale);
-        _strip.Draw(image, (int)(MarginLeft * bar.Scale), 0);
+        if (!_strip.Draw(image, (int)(MarginLeft * bar.Scale), 0, out error))
+        {
+            _drawn = null;
+            return Failed(error);
+        }
+        _drawn = next;
+        _failed = false;
+        return true;
+    }
+
+    /// <summary>Logged once, although it is tried again and again.</summary>
+    private bool Failed(int error)
+    {
+        if (!_failed && error != 0)
+        {
+            _failed = true;
+            _log.Write(Language.Text($"Akkuanzeige links zurzeit nicht möglich, Symbol neben der Uhr bleibt (Windows-Fehler {error})",
+                $"Battery display on the left not possible at the moment, icon next to the clock stays (Windows error {error})"));
+        }
+        return false;
     }
 
     private static RenderTargetBitmap Draw(string text, Color color, bool dimmed, int height, double scale)

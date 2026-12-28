@@ -79,6 +79,9 @@ internal sealed class FlyoutWindow : Window
         SizeChanged += (_, _) => Place();
     }
 
+    /// <summary>Is the battery level shown at the left edge? The window opens above it.</summary>
+    public Func<bool> IsLeft { get; set; } = () => false;
+
     /// <summary>Click on the icon in the notification area or on the battery level at the left edge.</summary>
     public void Toggle()
     {
@@ -129,7 +132,7 @@ internal sealed class FlyoutWindow : Window
         var (width, margin) = ((int)(Width * bar.Scale), (int)((Gap - Shadow) * bar.Scale));
         var height = (int)(Bounds.Height * bar.Scale);
         // Above the display that was clicked.
-        var x = _settings.Current.LeftOfTaskbar ? bar.Bounds.Left + margin : bar.Bounds.Right - width - margin;
+        var x = IsLeft() ? bar.Bounds.Left + margin : bar.Bounds.Right - width - margin;
         Position = new PixelPoint(x, bar.Bounds.Top - height - margin);
     }
 
@@ -176,7 +179,7 @@ internal sealed class FlyoutWindow : Window
                     new StackPanel
                     {
                         Margin = new Thickness(20, 6, 14, 8),
-                        Children = { Line(Language.Text("Anrufe mit umschalten", "Switch calls too"), calls), Line(Language.Text("Mit Windows starten", "Start with Windows"), autostart), Line(Language.Text("Akkuanzeige", "Battery display"), Sides(current.LeftOfTaskbar)), Line(Language.Text("Akkufarbe", "Battery color"), ColorDots(current.Color)) },
+                        Children = { Line(Language.Text("Anrufe mit umschalten", "Switch calls too"), calls), Line(Language.Text("Mit Windows starten", "Start with Windows"), autostart), Line(Language.Text("Akkuanzeige", "Battery display"), Sides(current.LeftOfTaskbar, Taskbar.HasRoomOnTheLeft())), Line(Language.Text("Akkufarbe", "Battery color"), ColorDots(current.Color)) },
                     },
                 },
             },
@@ -196,6 +199,7 @@ internal sealed class FlyoutWindow : Window
     {
         _settings.Update(change);
         Build();
+        Place(); // the display may be on the other side now
     }
 
     private void ShowState()
@@ -335,7 +339,7 @@ internal sealed class FlyoutWindow : Window
     }
 
     /// <summary>Left edge of the taskbar or notification area next to the clock.</summary>
-    private Border Sides(bool isLeft) => new()
+    private Border Sides(bool left, bool hasRoom) => new()
     {
         Background = _colors.Hover, CornerRadius = new CornerRadius(6), Padding = new Thickness(2), VerticalAlignment = VerticalAlignment.Center,
         Child = new StackPanel
@@ -343,17 +347,19 @@ internal sealed class FlyoutWindow : Window
             Orientation = Orientation.Horizontal,
             Children =
             {
-                Side(Language.Text("Links", "Left"), Language.Text("Am linken Rand der Taskleiste", "At the left edge of the taskbar"), true, isLeft),
-                Side(Language.Text("Rechts", "Right"), Language.Text("Als Symbol neben der Uhr", "As an icon next to the clock"), false, !isLeft),
+                Side(Language.Text("Links", "Left"), hasRoom
+                    ? Language.Text("Am linken Rand der Taskleiste", "At the left edge of the taskbar")
+                    : Language.Text("Nur bei zentrierter Taskleiste ohne Widgets", "Only with a centred taskbar without widgets"), true, left && hasRoom, hasRoom),
+                Side(Language.Text("Rechts", "Right"), Language.Text("Als Symbol neben der Uhr", "As an icon next to the clock"), false, !(left && hasRoom)),
             },
         },
     };
 
-    private RadioButton Side(string text, string tip, bool left, bool isSelected)
+    private RadioButton Side(string text, string tip, bool left, bool isSelected, bool isEnabled = true)
     {
         var side = new RadioButton
         {
-            GroupName = "side", IsChecked = isSelected, Cursor = new Cursor(StandardCursorType.Hand),
+            GroupName = "side", IsChecked = isSelected, IsEnabled = isEnabled, Opacity = isEnabled ? 1 : 0.4, Cursor = new Cursor(StandardCursorType.Hand),
             // Without the round mark of the theme, only the text on a coloured area.
             Template = new FuncControlTemplate<RadioButton>((_, _) => new Border
             {
@@ -362,6 +368,7 @@ internal sealed class FlyoutWindow : Window
             }),
         };
         ToolTip.SetTip(side, tip);
+        ToolTip.SetShowOnDisabled(side, true);
         Avalonia.Automation.AutomationProperties.SetName(side, text);
         side.IsCheckedChanged += (_, _) =>
         {
