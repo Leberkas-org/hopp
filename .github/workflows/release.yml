@@ -25,7 +25,7 @@ jobs:
           global-json-file: global.json
 
       - name: Test
-        run: dotnet test tests/Hopp.Tests
+        run: dotnet test --project tests/Hopp.Tests
 
       - name: Build
         run: |
