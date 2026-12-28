@@ -4,6 +4,7 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -78,7 +79,7 @@ internal sealed class FlyoutWindow : Window
         SizeChanged += (_, _) => Place();
     }
 
-    /// <summary>Click on the icon in the notification area.</summary>
+    /// <summary>Click on the icon in the notification area or on the battery level at the left edge.</summary>
     public void Toggle()
     {
         // The click has just closed the open window through Deactivated.
@@ -127,7 +128,9 @@ internal sealed class FlyoutWindow : Window
         if (Taskbar.Find() is not { } bar) return;
         var (width, margin) = ((int)(Width * bar.Scale), (int)((Gap - Shadow) * bar.Scale));
         var height = (int)(Bounds.Height * bar.Scale);
-        Position = new PixelPoint(bar.Bounds.Right - width - margin, bar.Bounds.Top - height - margin);
+        // Above the display that was clicked.
+        var x = _settings.Current.LeftOfTaskbar ? bar.Bounds.Left + margin : bar.Bounds.Right - width - margin;
+        Position = new PixelPoint(x, bar.Bounds.Top - height - margin);
     }
 
     private void Build()
@@ -173,7 +176,7 @@ internal sealed class FlyoutWindow : Window
                     new StackPanel
                     {
                         Margin = new Thickness(20, 6, 14, 8),
-                        Children = { Line(Language.Text("Anrufe mit umschalten", "Switch calls too"), calls), Line(Language.Text("Mit Windows starten", "Start with Windows"), autostart), Line(Language.Text("Akkufarbe", "Battery color"), ColorDots(current.Color)) },
+                        Children = { Line(Language.Text("Anrufe mit umschalten", "Switch calls too"), calls), Line(Language.Text("Mit Windows starten", "Start with Windows"), autostart), Line(Language.Text("Akkuanzeige", "Battery display"), Sides(current.LeftOfTaskbar)), Line(Language.Text("Akkufarbe", "Battery color"), ColorDots(current.Color)) },
                     },
                 },
             },
@@ -329,6 +332,42 @@ internal sealed class FlyoutWindow : Window
             Height = 44,
             Children = { new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center }, control },
         };
+    }
+
+    /// <summary>Left edge of the taskbar or notification area next to the clock.</summary>
+    private Border Sides(bool isLeft) => new()
+    {
+        Background = _colors.Hover, CornerRadius = new CornerRadius(6), Padding = new Thickness(2), VerticalAlignment = VerticalAlignment.Center,
+        Child = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Children =
+            {
+                Side(Language.Text("Links", "Left"), Language.Text("Am linken Rand der Taskleiste", "At the left edge of the taskbar"), true, isLeft),
+                Side(Language.Text("Rechts", "Right"), Language.Text("Als Symbol neben der Uhr", "As an icon next to the clock"), false, !isLeft),
+            },
+        },
+    };
+
+    private RadioButton Side(string text, string tip, bool left, bool isSelected)
+    {
+        var side = new RadioButton
+        {
+            GroupName = "side", IsChecked = isSelected, Cursor = new Cursor(StandardCursorType.Hand),
+            // Without the round mark of the theme, only the text on a coloured area.
+            Template = new FuncControlTemplate<RadioButton>((_, _) => new Border
+            {
+                Background = isSelected ? _colors.Accent : Brushes.Transparent, CornerRadius = new CornerRadius(5), Padding = new Thickness(12, 4),
+                Child = new TextBlock { Text = text, FontSize = 13, Foreground = isSelected ? _colors.OnAccent : _colors.Ink },
+            }),
+        };
+        ToolTip.SetTip(side, tip);
+        Avalonia.Automation.AutomationProperties.SetName(side, text);
+        side.IsCheckedChanged += (_, _) =>
+        {
+            if (side.IsChecked == true) Change(s => s with { LeftOfTaskbar = left });
+        };
+        return side;
     }
 
     private StackPanel ColorDots(string? selected)

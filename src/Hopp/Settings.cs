@@ -17,6 +17,9 @@ internal sealed record Settings
 
     public string? Color { get; init; }
 
+    /// <summary>Show the battery level at the left edge of the taskbar instead of in the notification area?</summary>
+    public bool LeftOfTaskbar { get; init; }
+
     /// <summary>Device for the state, null = do not switch.</summary>
     public OutputChoice? Output(bool inUse, bool calls)
     {
