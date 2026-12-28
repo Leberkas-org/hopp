@@ -2,48 +2,48 @@
 
 ## Purpose
 
-Lets the user choose output devices per PC without editing code, and keeps these choices across restarts.
+Lets the user choose audio outputs for each PC without a change to the code. Keeps these choices after a restart.
 
 ## Requirements
 
-### Requirement: Choose outputs
-The system SHALL offer a flyout above the taskbar that lists the active output devices and lets the user choose one for "in use" and one for "not in use", and the same for calls when switching calls is on.
+### Requirement: Choose audio outputs
+The system SHALL offer a flyout above the taskbar that lists the active audio outputs. The user SHALL be able to choose one for "in use" and one for "not in use". When the switch for calls is on, the user SHALL be able to choose the same for calls.
 
-#### Scenario: Output chosen
-- **WHEN** the user chooses an output for "not in use"
-- **THEN** it is used from the next switch on without a restart
+#### Scenario: Audio output chosen
+- **WHEN** the user chooses an audio output for "not in use"
+- **THEN** Hopp uses it from the next switch on, without a restart
 
-### Requirement: Show the active output
-The flyout SHALL mark which of the two outputs belongs to the current headset state and show the reason when the state is unknown.
+### Requirement: Show the active audio output
+The flyout SHALL mark which of the two audio outputs belongs to the current headset state. When the state is unknown, it SHALL show the reason.
 
-#### Scenario: Headset switched off while open
+#### Scenario: Headset turned off while open
 - **WHEN** the headset changes to not in use while the flyout is open
-- **THEN** the mark moves to the "not in use" output
+- **THEN** the mark moves to the "not in use" audio output
 
 ### Requirement: Open and close the flyout
-The system SHALL open the flyout by a click on its taskbar icon or by starting the program again, and close it on Escape or a click elsewhere.
+The system SHALL open the flyout when the user clicks the taskbar icon or starts the program again. It SHALL close the flyout when the user pushes Escape or clicks elsewhere.
 
 #### Scenario: Started again
-- **WHEN** the program is running and the user starts the program again
-- **THEN** the running program opens the flyout
+- **WHEN** the program runs and the user starts the program again
+- **THEN** the program that already runs opens the flyout
 
 #### Scenario: Click elsewhere
-- **WHEN** the flyout is open and the user clicks another window
+- **WHEN** the flyout is open and the user clicks a different window
 - **THEN** the flyout closes
 
 ### Requirement: Keep settings
-The system SHALL keep the chosen outputs, the call setting and the colour across restarts.
+The system SHALL keep the chosen audio outputs, the call setting and the color after a restart.
 
 #### Scenario: PC restarted
-- **WHEN** the PC is restarted
-- **THEN** the same outputs and colour apply
+- **WHEN** the PC restarts
+- **THEN** the same audio outputs and color apply
 
 #### Scenario: Settings unreadable
-- **WHEN** the stored settings cannot be read
-- **THEN** the program starts without configured outputs and logs the problem
+- **WHEN** the program cannot read the stored settings
+- **THEN** the program starts without configured audio outputs and logs the problem
 
 ### Requirement: Start with Windows
-The flyout SHALL offer a switch for starting Hopp at sign-in. It SHALL be off until the user turns it on, and work without admin rights.
+The flyout SHALL offer a switch to start Hopp at sign-in. The switch SHALL be off until the user turns it on. It SHALL work without admin rights.
 
 #### Scenario: Turned on
 - **WHEN** the user turns the switch on and signs in again
@@ -51,12 +51,12 @@ The flyout SHALL offer a switch for starting Hopp at sign-in. It SHALL be off un
 
 #### Scenario: Turned off
 - **WHEN** the user turns the switch off and signs in again
-- **THEN** Hopp is not running
+- **THEN** Hopp does not run
 
 #### Scenario: Earlier scheduled task
 - **WHEN** the scheduled task `Hopp` from an earlier version exists and the user changes the switch
-- **THEN** the task is removed and only the switch decides whether Hopp starts
+- **THEN** Hopp removes the task and only the switch controls if Hopp starts
 
 #### Scenario: Change fails
-- **WHEN** the setting cannot be changed in Windows
+- **WHEN** Hopp cannot change the setting in Windows
 - **THEN** the switch shows the actual state and the log contains the reason

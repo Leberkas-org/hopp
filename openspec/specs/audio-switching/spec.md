@@ -2,65 +2,65 @@
 
 ## Purpose
 
-Sets the Windows default output device to match whether the headset is in use, without overriding manual choices.
+Sets the Windows default audio output to agree with the use of the headset. Does not override manual choices.
 
 ## Requirements
 
-### Requirement: Switch output on state change
-The system SHALL set the configured output as Windows default for sound at program start and whenever the headset changes between in use and not in use. A restart by which a running program installs an update SHALL NOT count as a program start.
+### Requirement: Switch the audio output on state change
+The system SHALL set the configured audio output as the Windows default for sound at program start. It SHALL do the same each time the headset changes between in use and not in use. A restart of the program to install an update SHALL NOT count as a program start.
 
 #### Scenario: Headset comes into use
 - **WHEN** the state changes to in use
-- **THEN** the "in use" output becomes the default device
+- **THEN** the "in use" audio output becomes the default
 
 #### Scenario: Headset no longer in use
 - **WHEN** the state changes to not in use
-- **THEN** the "not in use" output becomes the default device
+- **THEN** the "not in use" audio output becomes the default
 
 #### Scenario: Restart for an update
-- **WHEN** the user has selected another output in Windows and Hopp restarts for an update while the headset stays not in use
-- **THEN** the user's selection stays
+- **WHEN** the user selects a different audio output in Windows, and then Hopp restarts for an update while the headset stays not in use
+- **THEN** the selection of the user stays
 
-#### Scenario: Headset switched on during the restart
+#### Scenario: Headset turned on during the restart
 - **WHEN** the headset comes into use while Hopp restarts for an update
-- **THEN** the "in use" output becomes the default device
+- **THEN** the "in use" audio output becomes the default
 
 ### Requirement: Switch calls
-The system SHALL switch the Windows default device for communications only when the user has turned this on. Without its own choice, the call device SHALL be the same as the sound output.
+The system SHALL switch the Windows default audio output for communications only when the user turns this on. When the user does not choose an audio output for calls, calls SHALL use the audio output for sound.
 
 #### Scenario: Calls turned off
-- **WHEN** switching calls is off and the headset state changes
-- **THEN** the default device for communications stays unchanged
+- **WHEN** the switch for calls is off and the headset state changes
+- **THEN** the default audio output for communications does not change
 
-#### Scenario: Own call device
-- **WHEN** switching calls is on and a call device is chosen for the new state
-- **THEN** that device becomes the default for communications
+#### Scenario: Separate audio output for calls
+- **WHEN** the switch for calls is on and the new state has an audio output for calls
+- **THEN** that audio output becomes the default for communications
 
-#### Scenario: No own call device
-- **WHEN** switching calls is on and no call device is chosen for the new state
-- **THEN** the sound output also becomes the default for communications
+#### Scenario: No separate audio output for calls
+- **WHEN** the switch for calls is on and the new state has no audio output for calls
+- **THEN** the audio output for sound also becomes the default for communications
 
 ### Requirement: Keep manual choice
-The system SHALL NOT change the output while the headset state stays the same.
+The system SHALL NOT change the audio output while the headset state stays the same.
 
-#### Scenario: User picks another device
-- **WHEN** the user selects another output in Windows and the headset state does not change
-- **THEN** the user's selection stays
+#### Scenario: User selects a different audio output
+- **WHEN** the user selects a different audio output in Windows and the headset state does not change
+- **THEN** the selection of the user stays
 
 #### Scenario: Unknown state in between
-- **WHEN** the state becomes unknown and then returns to its previous value
-- **THEN** the output is not changed
+- **WHEN** the state becomes unknown and then goes back to its previous value
+- **THEN** the audio output does not change
 
-### Requirement: Retry when the device is missing
-The system SHALL retry a failed switch up to 5 times, 10 seconds apart, as long as the headset state stays the same.
+### Requirement: Retry when the audio output is missing
+The system SHALL retry a failed switch a maximum of 5 times, at intervals of 10 seconds, while the headset state stays the same.
 
-#### Scenario: Device appears late
-- **WHEN** the output device is missing at first and appears within the retries
-- **THEN** it becomes the default device
+#### Scenario: Audio output appears late
+- **WHEN** the audio output is missing at first and appears during the retries
+- **THEN** it becomes the default
 
-### Requirement: No output configured
-The system SHALL leave the output unchanged for a state that has no configured output.
+### Requirement: No audio output configured
+The system SHALL NOT change the audio output for a state that has no configured audio output.
 
 #### Scenario: First start
-- **WHEN** no outputs have been chosen yet
-- **THEN** the Windows default output is not changed
+- **WHEN** the user did not choose audio outputs yet
+- **THEN** the Windows default audio output does not change

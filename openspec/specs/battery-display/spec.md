@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Shows the headset battery level as an icon in the notification area of the Windows 11 taskbar, or optionally at its left edge, and gives access to the flyout.
+Shows the battery level of the headset as an icon in the notification area of the Windows 11 taskbar. As an option, shows it at the left edge of the taskbar. Gives access to the flyout.
 
 ## Requirements
 
 ### Requirement: Show battery while in use
-The system SHALL show the battery level as a number above a small battery in the notification area while the headset is in use and the display is on the right, and in percent in its tooltip.
+While the headset is in use and the display is on the right, the system SHALL show the battery level in the notification area. The icon SHALL show a number above a small battery, and the tooltip SHALL show the level in percent.
 
 #### Scenario: Headset in use
 - **WHEN** the state is in use with 75 % and the display is on the right
@@ -18,28 +18,32 @@ The system SHALL show the battery level as a number above a small battery in the
 - **THEN** the icon stays visible
 
 ### Requirement: Icon without battery level
-The system SHALL show the Hopp logo instead of a battery level in the notification area while the display is on the right and the headset is not in use or its state is unknown.
+While the display is on the right, the system SHALL show the Hopp logo in the notification area when the headset is not in use. It SHALL also show the logo when the state is unknown. The logo replaces the battery level.
 
-#### Scenario: Headset switched off
+#### Scenario: Headset turned off
 - **WHEN** the state changes to not in use and the display is on the right
-- **THEN** the icon shows the logo and still opens the flyout when clicked
+- **THEN** the icon shows the logo, and a click on it still opens the flyout
 
-### Requirement: Low battery colour
-The system SHALL show the battery level in red at 20 % or less, regardless of the chosen colour.
+### Requirement: Low battery color
+The system SHALL show the battery level in red at 20 % or less, for all chosen colors.
 
 #### Scenario: Low battery
-- **WHEN** the battery drops to 20 %
+- **WHEN** the battery level decreases to 20 %
 - **THEN** the display is red
 
-### Requirement: Colour choice
-The system SHALL offer the colours black, red, yellow, blue and pink and an automatic colour that matches the taskbar theme. Automatic SHALL be the default.
+### Requirement: Color choice
+The system SHALL offer the colors black, red, yellow, blue and pink. It SHALL also offer an automatic color that agrees with the taskbar theme. Automatic SHALL be the default.
 
-#### Scenario: Colour chosen
-- **WHEN** the user picks a colour
-- **THEN** the display uses it at once and after a restart
+#### Scenario: Color chosen
+- **WHEN** the user chooses a color
+- **THEN** the display uses it immediately and after a restart
 
 ### Requirement: Optional display at the left edge
-The system SHALL let the user choose between showing the battery level on the left, at the left edge of the taskbar, and on the right, as the icon in the notification area. Right SHALL be the default. Left SHALL be available only while the taskbar is centred and its widgets button is off, because the Start button or the widgets button is there otherwise, and not with a taskbar at the side of the screen. While left is not available, the flyout SHALL NOT offer the choice. Whenever the display cannot be shown on the left, the icon in the notification area SHALL be shown.
+The system SHALL let the user choose the side of the battery level. Left is the left edge of the taskbar. Right is the icon in the notification area. Right SHALL be the default.
+
+Left SHALL be available only while the taskbar is centered and its widgets button is off. If not, the Start button or the widgets button is at the left edge. Left SHALL NOT be available with a taskbar at the side of the screen.
+
+While left is not available, the flyout SHALL NOT offer the choice. When the system cannot show the display on the left, it SHALL show the icon in the notification area.
 
 #### Scenario: Right chosen
 - **WHEN** the user chooses right
@@ -47,11 +51,14 @@ The system SHALL let the user choose between showing the battery level on the le
 
 #### Scenario: Left chosen
 - **WHEN** the user chooses left
-- **THEN** a headset symbol with the percentage appears there, the icon in the notification area disappears, and a click on the display opens the flyout
+- **THEN** a headset symbol with the percentage appears at the left edge
+- **AND** the icon in the notification area disappears
+- **AND** a click on the display opens the flyout
 
 #### Scenario: Left edge taken later
 - **WHEN** the display is on the left and the user aligns the taskbar left or turns the widgets on
-- **THEN** the icon in the notification area appears instead, and the display returns to the left once the edge is free again
+- **THEN** the icon in the notification area replaces the display
+- **AND** the display comes back to the left when the edge is free again
 
 #### Scenario: Left not available
 - **WHEN** the user opens the flyout while left is not available
@@ -59,7 +66,7 @@ The system SHALL let the user choose between showing the battery level on the le
 
 #### Scenario: Left display fails
 - **WHEN** Windows refuses the display on the left
-- **THEN** the icon in the notification area stays and the error is logged once
+- **THEN** the icon in the notification area stays and Hopp logs the error one time
 
 #### Scenario: Side changed in the flyout
 - **WHEN** the user changes the side
@@ -71,15 +78,15 @@ The system SHALL let the user choose between showing the battery level on the le
 
 #### Scenario: Full screen
 - **WHEN** a program covers the taskbar in full screen
-- **THEN** the display is hidden
+- **THEN** the display is not visible
 
 ### Requirement: Flyout at the click
-The system SHALL open the flyout next to the taskbar, centred on the click but completely on the screen, whatever edge of the screen the taskbar is at and whatever the scaling is.
+The system SHALL open the flyout next to the taskbar, with its center at the click. The full flyout SHALL be on the screen. This applies to a taskbar at each edge of the screen and to each scale.
 
 #### Scenario: Click on the display
 - **WHEN** the user clicks the icon or the display on the left
-- **THEN** the flyout opens directly beside it
+- **THEN** the flyout opens directly adjacent to it
 
 #### Scenario: Opened without a click
-- **WHEN** the flyout opens because Hopp was started again
+- **WHEN** the flyout opens because the user started Hopp again
 - **THEN** it opens on the side of the battery level

@@ -9,14 +9,14 @@
 [![Homepage](https://img.shields.io/badge/homepage-Hopp-0078D4)](https://leberkas-org.github.io/hopp/)
 
 
-Switches the Windows audio output depending on whether the headset is in use, and shows its battery level in the taskbar.
+Hopp switches the Windows audio output when you start or stop using your headset. It also shows the battery level in the taskbar.
 
 Supported headsets:
 
 - Astro A50 (Gen 5)
 - SteelSeries Arctis Nova Pro Wireless
 
-Click the icon (red at 20% or less) to choose the audio outputs, separately for calls if you like. If Windows only shows it in the `^` menu, drag it to the taskbar once. G HUB and SteelSeries GG are not needed.
+Click the icon to choose the audio outputs. You can choose separate audio outputs for calls. The icon is red at 20% or less. If Windows shows the icon only in the `^` menu, drag it to the taskbar. Hopp does not need G HUB or SteelSeries GG.
 
 ## Install
 
@@ -30,11 +30,12 @@ Updates are automatic.
 
 ## Uninstall
 
-Uninstall Hopp in the Windows settings under Apps, then delete the folder `%LOCALAPPDATA%\Hopp`.
+1. Uninstall Hopp in the Windows settings under Apps.
+2. Delete the folder `%LOCALAPPDATA%\Hopp`.
 
 ## Command line and log
 
-`Hopp.exe --once` queries the state once, `--stop` exits the program. The log is in `%LOCALAPPDATA%\Hopp\Hopp.log`.
+`Hopp.exe --once` queries the state one time. `Hopp.exe --stop` stops the program. The log is in `%LOCALAPPDATA%\Hopp\Hopp.log`.
 
 ## Build it yourself
 
@@ -42,7 +43,7 @@ Uninstall Hopp in the Windows settings under Apps, then delete the folder `%LOCA
 
 ## Notes
 
-The USB protocol comes from the documentation of [HeadsetControl](https://github.com/Sapd/HeadsetControl). Unofficial project, not affiliated with Logitech, Astro or SteelSeries.
+The USB protocol comes from the documentation of [HeadsetControl](https://github.com/Sapd/HeadsetControl). This is an unofficial project. It has no affiliation with Logitech, Astro or SteelSeries.
 
 ## License
 
