@@ -66,7 +66,7 @@ internal sealed class App(
             () => desktop.Shutdown(), new UpdateTimings(), log);
         _ = updater.RunAsync(checkNow: afterUpdate is null);
         // After installation the icon is usually hidden in the taskbar menu.
-        if (firstRun) Dispatcher.UIThread.Post(flyout.Open);
+        if (firstRun) Dispatcher.UIThread.Post(() => flyout.Open());
 
         _ = instance.ListenAsync(command => Dispatcher.UIThread.Post(() =>
         {

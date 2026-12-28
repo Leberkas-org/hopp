@@ -109,6 +109,27 @@ public sealed class AppTests : IDisposable
     public void Left_only_where_the_taskbar_is_free(object? alignment, object? widgets, bool expected) =>
         Assert.Equal(expected, Taskbar.HasRoomOnTheLeft(alignment, widgets));
 
+    // Screen 3440 x 1440, flyout 380 x 320 with a transparent margin; everything at 100 % and 150 %.
+    [Theory]
+    [InlineData(1.0, 0, 1392, 3440, 1440, 59, 1416, -4, 1076)] // bottom, click on the left display
+    [InlineData(1.0, 0, 1392, 3440, 1440, 3000, 1416, 2810, 1076)] // bottom, click on the icon
+    [InlineData(1.0, 0, 1392, 3440, 1440, 3430, 1416, 3064, 1076)] // bottom, right corner
+    [InlineData(1.0, 0, 0, 3440, 48, 3000, 20, 2810, 44)] // top
+    [InlineData(1.0, 0, 0, 72, 1440, 30, 1200, 68, 1040)] // left
+    [InlineData(1.0, 3368, 0, 3440, 1440, 3400, 1435, 2992, 1124)] // right, lower corner
+    [InlineData(1.5, 0, 1368, 3440, 1440, 88, 1400, -6, 894)]
+    [InlineData(1.5, 0, 1368, 3440, 1440, 3000, 1400, 2715, 894)]
+    [InlineData(1.5, 0, 0, 108, 1440, 50, 1435, 102, 966)]
+    public void Flyout_opens_beside_the_taskbar_at_the_click(
+        double scale, int left, int top, int right, int bottom, int clickX, int clickY, int x, int y)
+    {
+        var bar = new Taskbar.Rect { Left = left, Top = top, Right = right, Bottom = bottom };
+        var screen = new Taskbar.Rect { Right = 3440, Bottom = 1440 };
+        var size = new Avalonia.PixelSize((int)(380 * scale), (int)(320 * scale));
+        Assert.Equal(new Avalonia.PixelPoint(x, y),
+            Taskbar.Beside(bar, screen, size, (int)(-4 * scale), new Avalonia.PixelPoint(clickX, clickY)));
+    }
+
     [Fact]
     public void Low_battery_is_red_whatever_was_chosen()
     {
