@@ -103,7 +103,7 @@ internal sealed class Updater(IUpdates updates, Func<bool> isQuiet, Action exit,
         try
         {
             updates.InstallAfterExit(AfterUpdate, output);
-            log.Write(Language.Text("Update wird eingespielt", "Installing update"));
+            log.Write(Language.Text("Update wird eingespielt", "Hopp installs the update"));
             return true;
         }
         catch (Exception e)

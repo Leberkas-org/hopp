@@ -31,7 +31,7 @@ internal sealed partial class HidStation(HeadsetProtocol protocol, string path, 
     public Task WriteControlAsync(byte[] report)
     {
         // The call blocks. A hanging one must not take up another thread with every poll.
-        if (!_control.IsCompleted) return Task.FromException(new IOException(Language.Text("Vorheriger Aufruf läuft noch", "Previous call is still running")));
+        if (!_control.IsCompleted) return Task.FromException(new IOException(Language.Text("Vorheriger Aufruf läuft noch", "The previous call is not complete")));
         return _control = Task.Run(() =>
         {
             if (!HidD_SetOutputReport(handle, report, report.Length)) throw WindowsError.Create(Marshal.GetLastPInvokeError());

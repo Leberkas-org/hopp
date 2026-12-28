@@ -17,7 +17,7 @@ internal static class OneTimeQuery
         try
         {
             using var station = finder.Open();
-            if (station is null) return new HeadsetState.Unknown(Language.Text("Ladestation nicht gefunden", "Base station not found"));
+            if (station is null) return new HeadsetState.Unknown(Language.Text("Ladestation nicht gefunden", "Station not found"));
             using var limit = new CancellationTokenSource(timeout);
             await station.WriteAsync(station.Protocol.Request).WaitAsync(limit.Token);
             while (true)
@@ -28,7 +28,7 @@ internal static class OneTimeQuery
         }
         catch (OperationCanceledException)
         {
-            return new HeadsetState.Unknown(Language.Text("Station antwortet nicht", "Base station does not answer"));
+            return new HeadsetState.Unknown(Language.Text("Station antwortet nicht", "Station does not answer"));
         }
         catch (IOException e)
         {

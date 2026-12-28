@@ -109,7 +109,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
         {
             EndOutage("die Station wird nicht mehr gefunden", "the station is no longer found");
             _path = null;
-            Retry(Language.Text("Ladestation nicht gefunden", "Base station not found"));
+            Retry(Language.Text("Ladestation nicht gefunden", "Station not found"));
             return;
         }
 
@@ -179,7 +179,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
                 break;
             case Step.Control:
                 NextStep(Step.AskUser);
-                LogOutage($"Schritt 3, um Neueinstecken bitten. {Counters}", $"step 3, ask the user to replug the station. {Counters}");
+                LogOutage($"Schritt 3, um Neueinstecken bitten. {Counters}", $"step 3, ask the user to reconnect the station. {Counters}");
                 Report(new HeadsetState.Unknown(Replug));
                 break;
         }
@@ -327,11 +327,11 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
     private static string Format(TimeSpan time) =>
         time < TimeSpan.FromMinutes(2) ? FormattableString.Invariant($"{time.TotalSeconds:F0} s") : time.ToString(@"d\.hh\:mm\:ss");
 
-    private static string Silent => Language.Text("Station antwortet nicht", "Base station does not answer");
+    private static string Silent => Language.Text("Station antwortet nicht", "Station does not answer");
 
     private static string Replug => Language.Text(
         "Die A50-Station antwortet nicht. USB-Kabel der Station kurz abziehen und wieder einstecken.",
-        "The A50 station does not answer. Unplug its USB cable briefly and plug it back in.");
+        "The A50 station does not answer. Disconnect its USB cable. After a few seconds, connect it again.");
 
     private static void Report(HeadsetState state) => Context.Parent.Tell(state);
 }

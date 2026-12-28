@@ -29,7 +29,7 @@ internal sealed class FlyoutWindow : Window
     private readonly IAudioOutputs _outputs;
     private readonly Autostart _autostart;
     private readonly Log _log;
-    private readonly TextBlock _inUseLabel = new() { FontSize = 12 }, _notInUseLabel = new() { FontSize = 12, Text = Language.Text("Headset aus oder in der Station", "Headset off or in its dock") };
+    private readonly TextBlock _inUseLabel = new() { FontSize = 12 }, _notInUseLabel = new() { FontSize = 12, Text = Language.Text("Headset aus oder in der Station", "Headset off or in its station") };
     private readonly TextBlock _problem = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20, 14, 20, 0) };
 
     private Ellipse _ball = new();

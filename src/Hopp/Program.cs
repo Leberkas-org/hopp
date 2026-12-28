@@ -53,7 +53,7 @@ internal static partial class Program
                 return OneTimeQuery.ExitCode(state);
             case ["--stop"]:
                 var stopped = SingleInstance.Send(Name, SingleInstance.StopCommand);
-                Console.WriteLine(stopped ? Language.Text("Die Überwachung wurde beendet.", "Monitoring was stopped.") : Language.Text("Die Überwachung läuft nicht.", "Monitoring is not running."));
+                Console.WriteLine(stopped ? Language.Text("Die Überwachung wurde beendet.", "Monitoring stopped.") : Language.Text("Die Überwachung läuft nicht.", "Monitoring is off."));
                 return 0;
             default:
                 Console.WriteLine(Language.Text("Aufruf: Hopp [--once | --stop]", "Usage: Hopp [--once | --stop]"));

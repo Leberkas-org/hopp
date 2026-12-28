@@ -53,7 +53,7 @@ internal sealed class TrayDisplay
         _icon.ToolTipText = _state switch
         {
             HeadsetState.InUse use => Language.Text($"Hopp: Akku {use.Battery} %", $"Hopp: battery {use.Battery}%"),
-            HeadsetState.NotInUse => Language.Text("Hopp: Headset aus oder in der Station", "Hopp: Headset off or in its dock"),
+            HeadsetState.NotInUse => Language.Text("Hopp: Headset aus oder in der Station", "Hopp: Headset off or in its station"),
             _ => $"Hopp: {_state.Describe()}",
         };
     }

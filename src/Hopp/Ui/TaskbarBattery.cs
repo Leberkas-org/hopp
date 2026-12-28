@@ -95,7 +95,7 @@ internal sealed class TaskbarBattery
         {
             _failed = true;
             _log.Write(Language.Text($"Akkuanzeige links zurzeit nicht möglich, Symbol neben der Uhr bleibt (Windows-Fehler {error})",
-                $"Battery display on the left not possible at the moment, icon next to the clock stays (Windows error {error})"));
+                $"Windows cannot show the battery display on the left now. The icon next to the clock stays (Windows error {error})"));
         }
         return false;
     }

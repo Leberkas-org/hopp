@@ -7,7 +7,7 @@
     switchCalls: 'Anrufe mit umschalten', autostart: 'Mit Windows starten', color: 'Akkufarbe', clock: '14:42<br>27.12.2026', percent: ' %',
   } : {
     devices: ['Headphones', 'Speakers', 'Monitor'], colors: ['Automatic', 'Black', 'Red', 'Yellow', 'Blue', 'Pink'],
-    turnOn: 'Turn headset on', turnOff: 'Turn headset off', on: 'Headset on', battery: 'battery', off: 'Headset off or in its dock',
+    turnOn: 'Turn headset on', turnOff: 'Turn headset off', on: 'Headset on', battery: 'battery', off: 'Headset off or in its station',
     noSwitch: 'Do not switch', calls: 'Calls', likeSound: 'Same as sound',
     switchCalls: 'Switch calls too', autostart: 'Start with Windows', color: 'Battery color', clock: '2:42 PM<br>12/27/2026', percent: '%',
   };

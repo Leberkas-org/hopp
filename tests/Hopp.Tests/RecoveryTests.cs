@@ -8,9 +8,9 @@ namespace Hopp.Tests;
 /// <summary>Starts a station actor and reads its log.</summary>
 public abstract class RecoveryTestBase : TestKit
 {
-    private protected const string Replug = "The A50 station does not answer. Unplug its USB cable briefly and plug it back in.";
+    private protected const string Replug = "The A50 station does not answer. Disconnect its USB cable. After a few seconds, connect it again.";
     private protected static readonly byte[] Docked = [0x02, 0x0c, 0x06, 0, 0x06, 0, 93, 0, 1];
-    private protected static readonly HeadsetState Silent = new HeadsetState.Unknown("Base station does not answer");
+    private protected static readonly HeadsetState Silent = new HeadsetState.Unknown("Station does not answer");
     private protected static readonly StationTimings Fast = new()
     {
         Poll = TimeSpan.FromMilliseconds(20), Silence = TimeSpan.FromMilliseconds(200),
@@ -85,7 +85,7 @@ public class RecoveryTests : RecoveryTestBase
         Assert.Matches(@"Requests: [1-9]\d*, failed: 0, other reports: 1, last 020c01ab0+\. G HUB: (not )?running\. Path: usb-path$", lines[0]);
         Assert.EndsWith("step 1, open the connection again: done", lines[1]);
         Assert.EndsWith("step 2, request over the control endpoint: sent", lines[2]);
-        Assert.Contains("step 3, ask the user to replug the station. Requests: ", lines[3]);
+        Assert.Contains("step 3, ask the user to reconnect the station. Requests: ", lines[3]);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class RecoveryTests : RecoveryTestBase
         WaitForReplug();
         current = null;
         old.Unplug();
-        FishForMessage(m => m is HeadsetState.Unknown { Reason: "Base station not found" });
+        FishForMessage(m => m is HeadsetState.Unknown { Reason: "Station not found" });
         Assert.Contains("the station is no longer found. Last step: 3", LogLines()[^1]);
 
         var replugged = new FakeStation(new A50Protocol());
