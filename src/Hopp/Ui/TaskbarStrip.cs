@@ -112,7 +112,9 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
                 });
                 break;
             case MouseHover when !_wasClicked && _tip != 0 && GetWindowRect(_window, out var area):
-                SendMessage(_tip, MoveTip, 0, (area.Top - (area.Bottom - area.Top) / 2) << 16 | area.Left & 0xFFFF);
+                var y = area.Top - (area.Bottom - area.Top) / 2;
+                if (y < Taskbar.Screen().Top) y = area.Bottom; // taskbar at the top
+                SendMessage(_tip, MoveTip, 0, y << 16 | area.Left & 0xFFFF);
                 SendTip(ShowTip, 1);
                 break;
             case MouseLeave:
