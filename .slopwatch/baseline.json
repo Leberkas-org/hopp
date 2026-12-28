@@ -1,0 +1,152 @@
+{
+  "version": 2,
+  "createdAt": "2026-12-28T11:42:16.8589464+00:00",
+  "updatedAt": "2026-12-28T11:42:16.860351+00:00",
+  "description": "Initial baseline created by 'slopwatch init' on 2026-12-28 11:42:16 UTC",
+  "entries": [
+    {
+      "hash": "997061af45408c06",
+      "ruleId": "SW003",
+      "filePath": "src/Hopp/Log.cs",
+      "lineNumber": 22,
+      "codeSnippet": "catch (Exception e) when (e is IOException or UnauthorizedAccessException)\r\n            {\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-28T11:42:16.8602285+00:00"
+    },
+    {
+      "hash": "e349a8f694bdf413",
+      "ruleId": "SW003",
+      "filePath": "src/Hopp/SingleInstance.cs",
+      "lineNumber": 61,
+      "codeSnippet": "catch (OperationCanceledException)\r\n            {\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-28T11:42:16.860311+00:00"
+    },
+    {
+      "hash": "61f10f24acefa767",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/ActorTests.cs",
+      "lineNumber": 170,
+      "codeSnippet": "Task.Delay(300, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(300) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603162+00:00"
+    },
+    {
+      "hash": "0814296dfc696aed",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/ActorTests.cs",
+      "lineNumber": 183,
+      "codeSnippet": "Task.Delay(300, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(300) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603186+00:00"
+    },
+    {
+      "hash": "f72a78b0d760eb37",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/ActorTests.cs",
+      "lineNumber": 193,
+      "codeSnippet": "Task.Delay(200, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(200) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603227+00:00"
+    },
+    {
+      "hash": "19350f40ad1a0af4",
+      "ruleId": "SW005",
+      "filePath": "tests/Hopp.Tests/Hopp.Tests.csproj",
+      "lineNumber": 6,
+      "codeSnippet": "<NoWarn>$(NoWarn);xUnit1051</NoWarn>",
+      "message": "Adding warnings to NoWarn: xUnit1051",
+      "baselinedAt": "2026-12-28T11:42:16.8603252+00:00"
+    },
+    {
+      "hash": "04480b498fa71f69",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/RecoveryTests.cs",
+      "lineNumber": 120,
+      "codeSnippet": "Task.Delay(500, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(500) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603282+00:00"
+    },
+    {
+      "hash": "27bdc66182a215f0",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/RecoveryTests.cs",
+      "lineNumber": 150,
+      "codeSnippet": "Task.Delay(1000, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(1000) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603313+00:00"
+    },
+    {
+      "hash": "8d9cca1b65044c13",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/RecoveryTests.cs",
+      "lineNumber": 161,
+      "codeSnippet": "Task.Delay(1000, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(1000) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603343+00:00"
+    },
+    {
+      "hash": "21e3a1eafec57060",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/RecoveryTests.cs",
+      "lineNumber": 204,
+      "codeSnippet": "Task.Delay(1000, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(1000) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603367+00:00"
+    },
+    {
+      "hash": "69dab085882c2eb4",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/RecoveryTests.cs",
+      "lineNumber": 219,
+      "codeSnippet": "Task.Delay(300, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(300) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603389+00:00"
+    },
+    {
+      "hash": "9dd9fa337f0a1ad9",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/UpdaterTests.cs",
+      "lineNumber": 32,
+      "codeSnippet": "Task.Delay(10)",
+      "message": "Test uses Task.Delay(10) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603421+00:00"
+    },
+    {
+      "hash": "58c81539ffbd001c",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/UpdaterTests.cs",
+      "lineNumber": 51,
+      "codeSnippet": "Task.Delay(600, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(600) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603445+00:00"
+    },
+    {
+      "hash": "6a207ada2514f772",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/UpdaterTests.cs",
+      "lineNumber": 55,
+      "codeSnippet": "Task.Delay(100, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(100) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603464+00:00"
+    },
+    {
+      "hash": "987fa6d623a178eb",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/UpdaterTests.cs",
+      "lineNumber": 87,
+      "codeSnippet": "Task.Delay(300, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(300) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603485+00:00"
+    },
+    {
+      "hash": "be62aa5b1e87783d",
+      "ruleId": "SW004",
+      "filePath": "tests/Hopp.Tests/UpdaterTests.cs",
+      "lineNumber": 99,
+      "codeSnippet": "Task.Delay(300, TestContext.Current.CancellationToken)",
+      "message": "Test uses Task.Delay(300) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-28T11:42:16.8603509+00:00"
+    }
+  ]
+}

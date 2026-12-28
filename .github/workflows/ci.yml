@@ -1,0 +1,60 @@
+# Tests and builds every pull request. The release build is Native AOT, which can fail although the tests pass.
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push replaces the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Test
+        run: dotnet test tests/Hopp.Tests
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: ./publish.ps1
+      # Without Native AOT the program code would lie next to the exe as a DLL.
+      - name: Check Native AOT
+        run: if (!(Test-Path publish/Hopp.exe) -or (Test-Path publish/Hopp.dll)) { throw 'publish does not contain a Native AOT build' }
+
+  # Shortcuts such as skipped tests or empty catch blocks. Older findings are in .slopwatch/baseline.json.
+  slopwatch:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Slopwatch
+        run: |
+          dotnet tool restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet slopwatch analyze -d . --fail-on warning
