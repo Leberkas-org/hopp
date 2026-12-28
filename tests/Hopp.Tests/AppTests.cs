@@ -18,7 +18,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public void Settings_survive_a_restart()
     {
-        var expected = new Settings { InUse = new("1", "Headphones"), NotInUse = new("2", "Monitor"), Color = "Blue" };
+        var expected = new Settings { InUse = new("1", "Headphones"), NotInUse = new("2", "Monitor"), Color = "Blue", LeftOfTaskbar = true };
         Store().Update(_ => expected);
         Assert.Equal(expected, Store().Current);
     }
@@ -91,6 +91,14 @@ public sealed class AppTests : IDisposable
     [InlineData(1, 1)]
     [InlineData(0, 0)]
     public void Battery_fill(int percent, int width) => Assert.Equal(width, TrayImage.FillWidth(percent, 11));
+
+    [Fact]
+    public void Left_display_shows_the_battery_in_the_dock_dimmed()
+    {
+        Assert.Equal(("75 %", 75, false), TaskbarBattery.Describe(new HeadsetState.InUse(75)));
+        Assert.Equal(("89 %", 89, true), TaskbarBattery.Describe(new HeadsetState.NotInUse(89)));
+        Assert.Equal(("–", null, true), TaskbarBattery.Describe(new HeadsetState.Unknown("x")));
+    }
 
     [Fact]
     public void Low_battery_is_red_whatever_was_chosen()

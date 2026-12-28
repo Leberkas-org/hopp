@@ -37,3 +37,18 @@ The system SHALL offer the colours black, red, yellow, blue and pink and an auto
 #### Scenario: Colour chosen
 - **WHEN** the user picks a colour
 - **THEN** the display uses it at once and after a restart
+
+### Requirement: Optional display at the left edge
+The system SHALL let the user choose between showing the battery level on the left, at the left edge of the taskbar, and on the right, as the icon in the notification area. Right SHALL be the default.
+
+#### Scenario: Right chosen
+- **WHEN** the user chooses right
+- **THEN** the display at the left edge disappears and the icon in the notification area appears
+
+#### Scenario: Left chosen
+- **WHEN** the user chooses left
+- **THEN** a headset symbol with the percentage appears there, the icon in the notification area disappears, and a click on the display opens the flyout
+
+#### Scenario: Full screen
+- **WHEN** a program covers the taskbar in full screen
+- **THEN** the display is hidden

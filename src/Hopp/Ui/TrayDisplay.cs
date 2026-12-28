@@ -7,15 +7,16 @@ using Hopp.Headsets;
 namespace Hopp.Ui;
 
 /// <summary>
-/// Icon in the notification area. A window of our own above the taskbar is not possible: while the quick
-/// settings are open, Windows raises it above all windows, and it allows no foreign windows inside it.
+/// Icon in the notification area. A window of our own above the taskbar is only an option
+/// (<see cref="TaskbarBattery"/>): while the quick settings are open, Windows raises the taskbar above all
+/// windows, and it allows no foreign windows inside it.
 /// </summary>
 internal sealed class TrayDisplay
 {
     private readonly SettingsStore _settings;
     private readonly TrayIcon _icon = new();
     private HeadsetState _state = new HeadsetState.Unknown(Language.Text("wird gelesen", "reading"));
-    private (HeadsetState, Color, int)? _drawn;
+    private (HeadsetState, Color, int, bool)? _drawn;
 
     public TrayDisplay(Application application, SettingsStore settings, Action toggleFlyout)
     {
@@ -42,9 +43,10 @@ internal sealed class TrayDisplay
         var color = _state is HeadsetState.InUse s
             ? BatteryStyle.For(s.Battery, _settings.Current.Color, light)
             : BatteryStyle.Automatic(light);
-        var next = (_state, color, Taskbar.TrayIconSize());
+        var next = (_state, color, Taskbar.TrayIconSize(), !_settings.Current.LeftOfTaskbar);
         if (next == _drawn) return;
         _drawn = next;
+        _icon.IsVisible = next.Item4;
         using var image = TrayImage.Draw(_state, color, next.Item3);
         _icon.Icon = new WindowIcon(image);
         _icon.ToolTipText = _state switch

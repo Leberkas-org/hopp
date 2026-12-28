@@ -40,11 +40,13 @@ internal sealed class App(
     {
         var flyout = new FlyoutWindow(settings, _outputs, autostart, log);
         var tray = new TrayDisplay(this, settings, flyout.Toggle);
+        var left = new TaskbarBattery(settings, flyout.Toggle);
         HeadsetState? current = null;
         Action<HeadsetState> display = state => Dispatcher.UIThread.Post(() =>
         {
             current = state;
             tray.Update(state);
+            left.Update(state);
             flyout.Update(state);
         });
 
