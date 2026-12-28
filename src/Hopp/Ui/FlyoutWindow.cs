@@ -37,6 +37,7 @@ internal sealed class FlyoutWindow : Window
     private HeadsetState _state = new HeadsetState.Unknown(Language.Text("wird gelesen", "reading"));
     private DateTime _closed = DateTime.MinValue;
     private Palette _colors = Palette.Dark;
+    private PixelPoint? _click;
 
     private sealed record Palette(IBrush Panel, IBrush Ink, IBrush Sub, IBrush Line, IBrush Hover, IBrush Accent, IBrush OnAccent)
     {
@@ -87,11 +88,13 @@ internal sealed class FlyoutWindow : Window
     {
         // The click has just closed the open window through Deactivated.
         if (IsVisible || DateTime.UtcNow - _closed < TimeSpan.FromMilliseconds(300)) Dismiss();
-        else Open();
+        else Open(Taskbar.Find() is { } bar ? Taskbar.Click(bar.Bounds, bar.Scale) : null);
     }
 
-    public void Open()
+    /// <param name="click">The window opens there, otherwise on the side of the battery level.</param>
+    public void Open(PixelPoint? click = null)
     {
+        _click = click;
         try
         {
             _devices = _outputs.List();
@@ -129,11 +132,9 @@ internal sealed class FlyoutWindow : Window
     private void Place()
     {
         if (Taskbar.Find() is not { } bar) return;
-        var (width, margin) = ((int)(Width * bar.Scale), (int)((Gap - Shadow) * bar.Scale));
-        var height = (int)(Bounds.Height * bar.Scale);
-        // Above the display that was clicked.
-        var x = IsLeft() ? bar.Bounds.Left + margin : bar.Bounds.Right - width - margin;
-        Position = new PixelPoint(x, bar.Bounds.Top - height - margin);
+        var size = new PixelSize((int)(Width * bar.Scale), (int)(Bounds.Height * bar.Scale));
+        var point = _click ?? (IsLeft() ? new PixelPoint(bar.Bounds.Left, bar.Bounds.Top) : new PixelPoint(bar.Bounds.Right, bar.Bounds.Bottom));
+        Position = Taskbar.Beside(bar.Bounds, Taskbar.Screen(), size, (int)((Gap - Shadow) * bar.Scale), point);
     }
 
     private void Build()
@@ -161,6 +162,15 @@ internal sealed class FlyoutWindow : Window
             Build(); // shows the actual state in case Windows rejects the change
         });
 
+        var lines = new StackPanel
+        {
+            Margin = new Thickness(20, 6, 14, 8),
+            Children = { Line(Language.Text("Anrufe mit umschalten", "Switch calls too"), calls), Line(Language.Text("Mit Windows starten", "Start with Windows"), autostart) },
+        };
+        // Without room on the left there is nothing to choose.
+        if (Taskbar.HasRoomOnTheLeft()) lines.Children.Add(Line(Language.Text("Akkuanzeige", "Battery display"), Sides(current.LeftOfTaskbar)));
+        lines.Children.Add(Line(Language.Text("Akkufarbe", "Battery color"), ColorDots(current.Color)));
+
         Content = new Border
         {
             Margin = new Thickness(Shadow),
@@ -176,11 +186,7 @@ internal sealed class FlyoutWindow : Window
                     _problem,
                     top,
                     new Border { Height = 1, Background = _colors.Line },
-                    new StackPanel
-                    {
-                        Margin = new Thickness(20, 6, 14, 8),
-                        Children = { Line(Language.Text("Anrufe mit umschalten", "Switch calls too"), calls), Line(Language.Text("Mit Windows starten", "Start with Windows"), autostart), Line(Language.Text("Akkuanzeige", "Battery display"), Sides(current.LeftOfTaskbar, Taskbar.HasRoomOnTheLeft())), Line(Language.Text("Akkufarbe", "Battery color"), ColorDots(current.Color)) },
-                    },
+                    lines,
                 },
             },
         };
@@ -339,7 +345,7 @@ internal sealed class FlyoutWindow : Window
     }
 
     /// <summary>Left edge of the taskbar or notification area next to the clock.</summary>
-    private Border Sides(bool left, bool hasRoom) => new()
+    private Border Sides(bool isLeft) => new()
     {
         Background = _colors.Hover, CornerRadius = new CornerRadius(6), Padding = new Thickness(2), VerticalAlignment = VerticalAlignment.Center,
         Child = new StackPanel
@@ -347,19 +353,17 @@ internal sealed class FlyoutWindow : Window
             Orientation = Orientation.Horizontal,
             Children =
             {
-                Side(Language.Text("Links", "Left"), hasRoom
-                    ? Language.Text("Am linken Rand der Taskleiste", "At the left edge of the taskbar")
-                    : Language.Text("Nur bei zentrierter Taskleiste ohne Widgets", "Only with a centred taskbar without widgets"), true, left && hasRoom, hasRoom),
-                Side(Language.Text("Rechts", "Right"), Language.Text("Als Symbol neben der Uhr", "As an icon next to the clock"), false, !(left && hasRoom)),
+                Side(Language.Text("Links", "Left"), Language.Text("Am linken Rand der Taskleiste", "At the left edge of the taskbar"), true, isLeft),
+                Side(Language.Text("Rechts", "Right"), Language.Text("Als Symbol neben der Uhr", "As an icon next to the clock"), false, !isLeft),
             },
         },
     };
 
-    private RadioButton Side(string text, string tip, bool left, bool isSelected, bool isEnabled = true)
+    private RadioButton Side(string text, string tip, bool left, bool isSelected)
     {
         var side = new RadioButton
         {
-            GroupName = "side", IsChecked = isSelected, IsEnabled = isEnabled, Opacity = isEnabled ? 1 : 0.4, Cursor = new Cursor(StandardCursorType.Hand),
+            GroupName = "side", IsChecked = isSelected, Cursor = new Cursor(StandardCursorType.Hand),
             // Without the round mark of the theme, only the text on a coloured area.
             Template = new FuncControlTemplate<RadioButton>((_, _) => new Border
             {
@@ -368,11 +372,12 @@ internal sealed class FlyoutWindow : Window
             }),
         };
         ToolTip.SetTip(side, tip);
-        ToolTip.SetShowOnDisabled(side, true);
         Avalonia.Automation.AutomationProperties.SetName(side, text);
         side.IsCheckedChanged += (_, _) =>
         {
-            if (side.IsChecked == true) Change(s => s with { LeftOfTaskbar = left });
+            if (side.IsChecked != true) return;
+            _click = null; // move to the new side
+            Change(s => s with { LeftOfTaskbar = left });
         };
         return side;
     }

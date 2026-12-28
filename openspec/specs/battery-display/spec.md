@@ -39,7 +39,7 @@ The system SHALL offer the colours black, red, yellow, blue and pink and an auto
 - **THEN** the display uses it at once and after a restart
 
 ### Requirement: Optional display at the left edge
-The system SHALL let the user choose between showing the battery level on the left, at the left edge of the taskbar, and on the right, as the icon in the notification area. Right SHALL be the default. Left SHALL be available only while the taskbar is centred and its widgets button is off, because the Start button or the widgets button is there otherwise. Whenever the display cannot be shown on the left, the icon in the notification area SHALL be shown.
+The system SHALL let the user choose between showing the battery level on the left, at the left edge of the taskbar, and on the right, as the icon in the notification area. Right SHALL be the default. Left SHALL be available only while the taskbar is centred and its widgets button is off, because the Start button or the widgets button is there otherwise, and not with a taskbar at the side of the screen. While left is not available, the flyout SHALL NOT offer the choice. Whenever the display cannot be shown on the left, the icon in the notification area SHALL be shown.
 
 #### Scenario: Right chosen
 - **WHEN** the user chooses right
@@ -52,6 +52,10 @@ The system SHALL let the user choose between showing the battery level on the le
 #### Scenario: Left edge taken later
 - **WHEN** the display is on the left and the user aligns the taskbar left or turns the widgets on
 - **THEN** the icon in the notification area appears instead, and the display returns to the left once the edge is free again
+
+#### Scenario: Left not available
+- **WHEN** the user opens the flyout while left is not available
+- **THEN** the flyout has no line for the side and no explanation
 
 #### Scenario: Left display fails
 - **WHEN** Windows refuses the display on the left
@@ -68,3 +72,14 @@ The system SHALL let the user choose between showing the battery level on the le
 #### Scenario: Full screen
 - **WHEN** a program covers the taskbar in full screen
 - **THEN** the display is hidden
+
+### Requirement: Flyout at the click
+The system SHALL open the flyout next to the taskbar, centred on the click but completely on the screen, whatever edge of the screen the taskbar is at and whatever the scaling is.
+
+#### Scenario: Click on the display
+- **WHEN** the user clicks the icon or the display on the left
+- **THEN** the flyout opens directly beside it
+
+#### Scenario: Opened without a click
+- **WHEN** the flyout opens because Hopp was started again
+- **THEN** it opens on the side of the battery level

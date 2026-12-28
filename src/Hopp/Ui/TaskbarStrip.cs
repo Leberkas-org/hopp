@@ -25,7 +25,7 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
     private static TaskbarStrip? _current;
     private static bool _registered;
     private nint _window, _tip;
-    private bool _tracking;
+    private bool _tracking, _wasClicked;
     private string? _tipText;
 
     public bool Exists => _window != 0 && IsWindow(_window);
@@ -59,7 +59,7 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
         if (_window != 0) DestroyWindow(_window);
         _window = _tip = 0;
         _tipText = null;
-        _tracking = false;
+        _tracking = _wasClicked = false;
     }
 
     /// <summary>Shows the image at a position inside the taskbar.</summary>
@@ -111,15 +111,16 @@ internal sealed unsafe partial class TaskbarStrip(Action clicked)
                     Size = sizeof(MouseTracking), Flags = NotifyHover | NotifyLeave, Window = _window, HoverTime = HoverMilliseconds,
                 });
                 break;
-            case MouseHover when _tip != 0 && GetWindowRect(_window, out var area):
+            case MouseHover when !_wasClicked && _tip != 0 && GetWindowRect(_window, out var area):
                 SendMessage(_tip, MoveTip, 0, (area.Top - (area.Bottom - area.Top) / 2) << 16 | area.Left & 0xFFFF);
                 SendTip(ShowTip, 1);
                 break;
             case MouseLeave:
-                _tracking = false;
+                _tracking = _wasClicked = false;
                 SendTip(ShowTip, 0);
                 break;
             case LeftUp or RightUp:
+                _wasClicked = true; // no tooltip below the open flyout
                 SendTip(ShowTip, 0);
                 Dispatcher.UIThread.Post(clicked);
                 break;
