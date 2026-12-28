@@ -49,6 +49,10 @@ The system SHALL let the user choose between showing the battery level on the le
 - **WHEN** the user chooses left
 - **THEN** a headset symbol with the percentage appears there, the icon in the notification area disappears, and a click on the display opens the flyout
 
+#### Scenario: Quick settings open
+- **WHEN** the user opens or closes the quick settings (sound, network) while the display is on the left
+- **THEN** the display stays visible
+
 #### Scenario: Full screen
 - **WHEN** a program covers the taskbar in full screen
 - **THEN** the display is hidden

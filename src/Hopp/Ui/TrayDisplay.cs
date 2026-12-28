@@ -7,9 +7,8 @@ using Hopp.Headsets;
 namespace Hopp.Ui;
 
 /// <summary>
-/// Icon in the notification area. A window of our own above the taskbar is only an option
-/// (<see cref="TaskbarBattery"/>): while the quick settings are open, Windows raises the taskbar above all
-/// windows, and it allows no foreign windows inside it.
+/// Icon in the notification area. The display at the left edge of the taskbar is only an option
+/// (<see cref="TaskbarBattery"/>), because Windows does not officially support foreign windows there.
 /// </summary>
 internal sealed class TrayDisplay
 {
