@@ -9,6 +9,7 @@ internal static partial class Taskbar
     internal const uint ExToolWindow = 0x80;
     private const int SmallIconWidth = 49;
     private const string Personalize = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private const string Advanced = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct Rect
@@ -43,6 +44,13 @@ internal static partial class Taskbar
         var bar = Handle;
         return GetSystemMetricsForDpi(SmallIconWidth, bar == 0 ? 96 : GetDpiForWindow(bar));
     }
+
+    /// <summary>Is the left edge free? With left alignment the Start button is there, otherwise the widgets button if it is on.</summary>
+    public static bool HasRoomOnTheLeft() =>
+        HasRoomOnTheLeft(Registry.GetValue(Advanced, "TaskbarAl", null), Registry.GetValue(Advanced, "TaskbarDa", null));
+
+    /// <summary>Windows centres the taskbar and shows the widgets button as long as nothing is stored.</summary>
+    public static bool HasRoomOnTheLeft(object? alignment, object? widgets) => alignment is not 0 && widgets is 0;
 
     public static bool IsLight() => Registry.GetValue(Personalize, "SystemUsesLightTheme", 0) is 1;
 }

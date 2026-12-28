@@ -13,12 +13,14 @@ namespace Hopp.Ui;
 internal sealed class TrayDisplay
 {
     private readonly SettingsStore _settings;
+    private readonly TaskbarBattery _left;
     private readonly TrayIcon _icon = new();
     private HeadsetState _state = new HeadsetState.Unknown(Language.Text("wird gelesen", "reading"));
     private (HeadsetState, Color, int, bool)? _drawn;
 
-    public TrayDisplay(Application application, SettingsStore settings, Action toggleFlyout)
+    public TrayDisplay(Application application, SettingsStore settings, TaskbarBattery left, Action toggleFlyout)
     {
+        _left = left;
         _settings = settings;
         _icon.Clicked += (_, _) => toggleFlyout();
         Refresh();
@@ -42,7 +44,7 @@ internal sealed class TrayDisplay
         var color = _state is HeadsetState.InUse s
             ? BatteryStyle.For(s.Battery, _settings.Current.Color, light)
             : BatteryStyle.Automatic(light);
-        var next = (_state, color, Taskbar.TrayIconSize(), !_settings.Current.LeftOfTaskbar);
+        var next = (_state, color, Taskbar.TrayIconSize(), !_left.IsShown);
         if (next == _drawn) return;
         _drawn = next;
         _icon.IsVisible = next.Item4;
