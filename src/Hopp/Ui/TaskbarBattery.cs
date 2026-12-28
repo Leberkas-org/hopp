@@ -1,53 +1,31 @@
+using System.Globalization;
 using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Hopp.Headsets;
 
 namespace Hopp.Ui;
 
-/// <summary>
-/// Optional battery level at the left edge of the taskbar, instead of the icon in the notification area.
-/// Windows allows no foreign content there, so a small transparent window lies above the taskbar.
-/// It hides while something covers the taskbar, for example a game in full screen.
-/// </summary>
-internal sealed class TaskbarBattery : Window
+/// <summary>Optional battery level at the left edge of the taskbar, instead of the icon in the notification area.</summary>
+internal sealed class TaskbarBattery
 {
     private const int MarginLeft = 14, SlotWidth = 90, IconWidth = 26;
+    private const double DimmedOpacity = 0.55;
+
+    private static readonly Typeface IconFont = new("Segoe Fluent Icons");
+    private static readonly Typeface TextFont = new("Segoe UI", FontStyle.Normal, FontWeight.SemiBold);
 
     private readonly SettingsStore _settings;
-    private readonly TextBlock _icon = new()
-    {
-        Text = "\uE7F6", FontFamily = "Segoe Fluent Icons", FontSize = 18, Width = IconWidth, VerticalAlignment = VerticalAlignment.Center,
-    };
-    private readonly TextBlock _percent = new()
-    {
-        FontFamily = "Segoe UI", FontSize = 15, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center,
-    };
+    private readonly TaskbarStrip _strip;
     private HeadsetState _state = new HeadsetState.Unknown(Language.Text("wird gelesen", "reading"));
+    private (string, Color, bool, int, double)? _drawn;
 
     public TaskbarBattery(SettingsStore settings, Action toggleFlyout)
     {
         _settings = settings;
-        WindowDecorations = WindowDecorations.None;
-        CanResize = false;
-        ShowInTaskbar = false;
-        ShowActivated = false;
-        Topmost = true;
-        WindowStartupLocation = WindowStartupLocation.Manual;
-        Width = SlotWidth;
-        TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
-        Background = Brushes.Transparent;
-        Cursor = new Cursor(StandardCursorType.Hand);
-        Win32Properties.AddWindowStylesCallback(this, (style, exStyle) => (style, exStyle | Taskbar.ExToolWindow | Taskbar.ExNoActivate));
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Children = { _icon, _percent } };
-        // Transparent, not empty, so that the whole area can be clicked.
-        Content = new Border { Background = Brushes.Transparent, Child = content };
-        PointerReleased += (_, _) => toggleFlyout();
-
-        // The taskbar keeps coming back to the front, and its position, theme and the settings can change at any time.
+        _strip = new TaskbarStrip(toggleFlyout);
+        // The taskbar, its size and theme, and the settings can change at any time.
         new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (_, _) => Refresh()).Start();
     }
 
@@ -71,23 +49,40 @@ internal sealed class TaskbarBattery : Window
 
     private void Refresh()
     {
-        if (!_settings.Current.LeftOfTaskbar || Taskbar.Find() is not { } bar || !Taskbar.IsUncovered(bar.Bounds))
+        if (!_settings.Current.LeftOfTaskbar)
         {
-            if (IsVisible) Hide();
+            _strip.Remove();
             return;
         }
+        if (Taskbar.Find() is not { } bar) return;
+        if (_strip.Ensure()) _drawn = null;
 
         var light = Taskbar.IsLight();
         var (text, percent, dimmed) = Describe(_state);
         var color = percent is { } p ? BatteryStyle.For(p, _settings.Current.Color, light) : BatteryStyle.Automatic(light);
-        if ((_icon.Foreground as SolidColorBrush)?.Color != color) _icon.Foreground = _percent.Foreground = new SolidColorBrush(color);
-        _icon.Opacity = _percent.Opacity = dimmed ? 0.55 : 1;
-        _percent.Text = text;
-        ToolTip.SetTip(this, $"Hopp: {_state.Describe()}");
+        _strip.SetTip($"Hopp: {_state.Describe()}");
+        var next = (text, color, dimmed, bar.Bounds.Bottom - bar.Bounds.Top, bar.Scale);
+        if (next == _drawn) return;
+        _drawn = next;
+        using var image = Draw(text, color, dimmed, next.Item4, bar.Scale);
+        _strip.Draw(image, (int)(MarginLeft * bar.Scale), 0);
+    }
 
-        Height = (bar.Bounds.Bottom - bar.Bounds.Top) / bar.Scale;
-        Position = new PixelPoint(bar.Bounds.Left + (int)(MarginLeft * bar.Scale), bar.Bounds.Top);
-        if (!IsVisible) Show();
-        if (TryGetPlatformHandle() is { } handle) Taskbar.BringAbove(handle.Handle);
+    private static RenderTargetBitmap Draw(string text, Color color, bool dimmed, int height, double scale)
+    {
+        var bitmap = new RenderTargetBitmap(new PixelSize((int)(SlotWidth * scale), height));
+        using var context = bitmap.CreateDrawingContext();
+        // Almost invisible, so that the whole area can be clicked.
+        context.FillRectangle(new SolidColorBrush(Color.FromArgb(1, 128, 128, 128)), new Rect(bitmap.Size));
+        var brush = new SolidColorBrush(color, dimmed ? DimmedOpacity : 1);
+        void Write(string value, Typeface font, double size, double x)
+        {
+            var line = new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, font, size * scale, brush);
+            // As in TrayImage: DrawText smooths in colour, which only works on an opaque background.
+            context.DrawGeometry(brush, null, line.BuildGeometry(new Point(x * scale, (height - line.Height) / 2))!);
+        }
+        Write("\uE7F6", IconFont, 18, 0);
+        Write(text, TextFont, 15, IconWidth);
+        return bitmap;
     }
 }
