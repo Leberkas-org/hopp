@@ -25,7 +25,7 @@ The page SHALL be updated after every push to `main` and after every published r
 - **THEN** the public page shows it without further steps
 
 #### Scenario: New release
-- **WHEN** a release is published by a version tag
+- **WHEN** a release is published
 - **THEN** the page shows the new version without another push
 
 #### Scenario: Release cannot be read

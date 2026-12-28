@@ -1,24 +1,47 @@
-# Builds and publishes the installer when a version such as v1.2.0 is pushed as a tag.
+# Keeps a release pull request with the next version and changelog, based on the commit prefixes feat: and fix:.
+# Merging it builds and publishes the installer.
 # Installed copies then fetch the new version by themselves.
 name: Release
 
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    branches: [main]
 
-permissions:
-  contents: write
-  actions: write # starts the project page workflow
+permissions: {}
 
 jobs:
+  # The new release stays a draft until the installer is attached, otherwise the download link would lead nowhere.
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+
+  # In the same workflow, because a tag created with the workflow token starts no other workflows.
   release:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
     runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: write # starts the project page workflow
     env:
       REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
       TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release-please.outputs.tag }}
+      VERSION: ${{ needs.release-please.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ needs.release-please.outputs.tag }}
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
@@ -28,10 +51,7 @@ jobs:
         run: dotnet test --project tests/Hopp.Tests
 
       - name: Build
-        run: |
-          $version = $env:GITHUB_REF_NAME.Substring(1)
-          "VERSION=$version" >> $env:GITHUB_ENV
-          ./publish.ps1 -Version $version
+        run: ./publish.ps1 -Version $env:VERSION
 
       # Same version as the library in the program.
       - name: Install vpk
@@ -49,7 +69,7 @@ jobs:
         run: vpk pack -u HoppApp -v $env:VERSION -p publish -e Hopp.exe --packTitle Hopp --packAuthors Hopp --icon src/Hopp/hopp.ico --shortcuts StartMenuRoot
 
       - name: Publish
-        run: vpk upload github --repoUrl $env:REPOSITORY --token $env:TOKEN --publish --releaseName "Hopp $env:VERSION" --tag $env:GITHUB_REF_NAME
+        run: vpk upload github --repoUrl $env:REPOSITORY --token $env:TOKEN --merge --publish --tag $env:TAG
 
       # A release published by a workflow starts no other workflows, so do it explicitly.
       - name: Update project page

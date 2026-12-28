@@ -38,13 +38,13 @@ The system SHALL be removable through the Windows app settings, including its st
 - **WHEN** the user uninstalls Hopp
 - **THEN** the program ends, its program files are gone and Windows no longer starts it at sign-in
 
-### Requirement: Publish a version by tag
-Pushing a version tag SHALL publish a release with an installer that carries the version of the tag.
+### Requirement: Publish a version by release pull request
+Merging the release pull request SHALL publish a release with an installer that carries the version of the pull request.
 
-#### Scenario: Version tag pushed
-- **WHEN** the tag `v1.2.0` is pushed and all tests pass
+#### Scenario: Release pull request merged
+- **WHEN** the release pull request for version 1.2.0 is merged and all tests pass
 - **THEN** a public release `v1.2.0` offers an installer for version 1.2.0
 
 #### Scenario: Tests fail
-- **WHEN** a version tag is pushed and a test fails
+- **WHEN** the release pull request is merged and a test fails
 - **THEN** no release is published
