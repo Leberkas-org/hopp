@@ -12,6 +12,7 @@ using Avalonia.Media.Transformation;
 using Avalonia.Styling;
 using Hopp.Audio;
 using Hopp.Headsets;
+using Hopp.Station;
 using Path = Avalonia.Controls.Shapes.Path;
 
 namespace Hopp.Ui;
@@ -28,6 +29,7 @@ internal sealed class FlyoutWindow : Window
     private readonly SettingsStore _settings;
     private readonly IAudioOutputs _outputs;
     private readonly Autostart _autostart;
+    private readonly StationReset _reset;
     private readonly Log _log;
     private readonly TextBlock _inUseLabel = new() { FontSize = 12 }, _notInUseLabel = new() { FontSize = 12, Text = Language.Text("Headset aus oder in der Station", "Headset off or in its station") };
     private readonly TextBlock _problem = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20, 14, 20, 0) };
@@ -51,11 +53,12 @@ internal sealed class FlyoutWindow : Window
         }
     }
 
-    public FlyoutWindow(SettingsStore settings, IAudioOutputs outputs, Autostart autostart, Log log)
+    public FlyoutWindow(SettingsStore settings, IAudioOutputs outputs, Autostart autostart, StationReset reset, Log log)
     {
         _settings = settings;
         _outputs = outputs;
         _autostart = autostart;
+        _reset = reset;
         _log = log;
 
         Title = "Hopp";
@@ -167,6 +170,7 @@ internal sealed class FlyoutWindow : Window
             Margin = new Thickness(20, 6, 14, 8),
             Children = { Line(Language.Text("Anrufe mit umschalten", "Switch calls too"), calls), Line(Language.Text("Mit Windows starten", "Start with Windows"), autostart) },
         };
+        if (_reset.IsOffered) lines.Children.Add(Line(Language.Text("Stumme A50 neu verbinden", "Reconnect a silent A50"), ResetToggle()));
         // Without room on the left there is nothing to choose.
         if (Taskbar.HasRoomOnTheLeft()) lines.Children.Add(Line(Language.Text("Akkuanzeige", "Battery display"), Sides(current.LeftOfTaskbar)));
         lines.Children.Add(Line(Language.Text("Akkufarbe", "Battery color"), ColorDots(current.Color)));
@@ -330,6 +334,19 @@ internal sealed class FlyoutWindow : Window
         toggle.Resources["ToggleSwitchFillOnPressed"] = _colors.Accent;
         toggle.Resources["ToggleSwitchKnobFillOn"] = toggle.Resources["ToggleSwitchKnobFillOnPointerOver"] = _colors.OnAccent;
         toggle.IsCheckedChanged += (_, _) => change(toggle.IsChecked == true);
+        return toggle;
+    }
+
+    private ToggleSwitch ResetToggle()
+    {
+        var toggle = Toggle(_reset.IsOn, async on =>
+        {
+            await _reset.SetAsync(on);
+            Open(_click); // the question of Windows closed it; shows the actual state in case the user refused
+        });
+        ToolTip.SetTip(toggle, Language.Text(
+            "Wenn die A50-Station nicht antwortet, verbindet Hopp ihren USB-Anschluss neu. Windows fragt einmal nach Administratorrechten.",
+            "If the A50 station does not answer, Hopp resets its USB port. Windows asks one time for admin rights."));
         return toggle;
     }
 

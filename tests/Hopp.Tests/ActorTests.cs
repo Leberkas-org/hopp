@@ -37,7 +37,7 @@ public class ActorTests : TestKit
         var finder = new FakeFinder(stations);
         var log = _log;
         var probe = TestActor;
-        Sys.ActorOf(Props.Create(() => new Forwarder(Props.Create(() => new StationActor(finder, timings, log)), probe)));
+        Sys.ActorOf(Props.Create(() => new Forwarder(Props.Create(() => new StationActor(finder, timings, new FakeReset(), log)), probe)));
     }
 
     [Fact]
