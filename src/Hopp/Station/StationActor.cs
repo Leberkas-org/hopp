@@ -27,18 +27,23 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
     private sealed record Received(int Connection, byte[] Report);
     private sealed record Lost(int Connection, string Reason);
 
-    private enum Step { Reopen, Control, AskUser }
+    /// <param name="Error">null if the reset was started.</param>
+    private sealed record ResetStarted(string? Error);
+
+    private enum Step { Reopen, Control, Reset, AskUser }
 
     /// <summary>From the start of the silence until the station answers or is gone. Outlives the connection.</summary>
     private sealed class Outage(TimeSpan start)
     {
         public TimeSpan Start => start;
         public Step Step;
+        public int Number = 1; // of the step, because the reset is not always permitted
         public bool Succeeded, FailureLogged; // result of the current step
     }
 
     private readonly IStationFinder _finder;
     private readonly StationTimings _timings;
+    private readonly IStationReset _reset;
     private readonly Log _log;
     private readonly long _started;
 
@@ -49,6 +54,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
     private string? _path; // null while no station is found
 
     private Outage? _outage;
+    private bool _resetTried; // since the last answer. Outlives the outage, because the reset ends it
     private TimeSpan _lastActive;
     private TimeSpan _silentSince; // restarts with every step
     private TimeSpan? _lastReply;
@@ -59,10 +65,11 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
 
     public ITimerScheduler Timers { get; set; } = null!;
 
-    public StationActor(IStationFinder finder, StationTimings timings, Log log)
+    public StationActor(IStationFinder finder, StationTimings timings, IStationReset reset, Log log)
     {
         _finder = finder;
         _timings = timings;
+        _reset = reset;
         _log = log;
         _started = timings.Clock.GetTimestamp();
 
@@ -75,6 +82,9 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
         Receive<Written>(_ => { });
         Receive<WriteFailed>(m => m.Connection == _connection, OnWriteFailed);
         Receive<WriteFailed>(_ => { });
+        Receive<ResetStarted>(m => LogOutage(
+            $"Schritt 3, USB-Anschluss neu verbinden: {(m.Error is null ? "gestartet" : $"fehlgeschlagen, {m.Error}")}",
+            $"step 3, reset the USB port: {(m.Error is null ? "started" : $"failed, {m.Error}")}"));
         Receive<Received>(m => m.Connection == _connection, OnReceived);
         Receive<Received>(_ => { });
         Receive<Lost>(m => m.Connection == _connection, m => Retry(m.Reason));
@@ -177,9 +187,14 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
                 NextStep(Step.Control);
                 _control = true;
                 break;
-            case Step.Control:
+            case Step.Control when _reset.IsOn && !_resetTried:
+                NextStep(Step.Reset);
+                _resetTried = true;
+                _reset.RunAsync().PipeTo(Self, success: () => new ResetStarted(null), failure: e => new ResetStarted(e.Message));
+                break;
+            case Step.Control or Step.Reset:
                 NextStep(Step.AskUser);
-                LogOutage($"Schritt 3, um Neueinstecken bitten. {Counters}", $"step 3, ask the user to reconnect the station. {Counters}");
+                LogOutage($"Schritt {_outage.Number}, um Neueinstecken bitten. {Counters}", $"step {_outage.Number}, ask the user to reconnect the station. {Counters}");
                 Report(new HeadsetState.Unknown(Replug));
                 break;
         }
@@ -189,6 +204,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
     private void NextStep(Step step)
     {
         _outage!.Step = step;
+        _outage.Number++;
         _outage.Succeeded = _outage.FailureLogged = false;
         _silentSince = Now;
     }
@@ -208,6 +224,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
         {
             EndOutage("die Station antwortet wieder", "the station answers again");
             _lastReply = _silentSince = Now;
+            _resetTried = false;
             ResetCounters();
             Report(state);
         }
@@ -284,7 +301,7 @@ internal sealed class StationActor : ReceiveActor, IWithTimers
     private void EndOutage(string german, string english)
     {
         if (_outage is null) return;
-        var (length, step) = (Format(Now - _outage.Start), (int)_outage.Step + 1);
+        var (length, step) = (Format(Now - _outage.Start), _outage.Number);
         LogOutage($"beendet nach {length}, {german}. Letzter Schritt: {step}. {Counters}", $"ended after {length}, {english}. Last step: {step}. {Counters}");
         _outage = null;
     }

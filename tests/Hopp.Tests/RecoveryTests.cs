@@ -28,11 +28,11 @@ public abstract class RecoveryTestBase : TestKit
         if (disposing) _folder.Dispose();
     }
 
-    private protected void Start(Func<IStation?> open, StationTimings? timings = null)
+    private protected void Start(Func<IStation?> open, StationTimings? timings = null, FakeReset? reset = null)
     {
-        var (log, probe, times) = (_log, TestActor, timings ?? Fast);
+        var (log, probe, times, resets) = (_log, TestActor, timings ?? Fast, reset ?? new FakeReset());
         var finder = new FuncFinder(open);
-        Sys.ActorOf(Props.Create(() => new Parent(Props.Create(() => new StationActor(finder, times, log)), probe)));
+        Sys.ActorOf(Props.Create(() => new Parent(Props.Create(() => new StationActor(finder, times, resets, log)), probe)));
     }
 
     private protected string[] LogLines(string part = "Outage: ")
@@ -192,6 +192,70 @@ public class RecoveryTests : RecoveryTestBase
         AwaitCondition(() => LogLines("step 1").Length == 2);
         replugged.Answer = Docked;
         WaitForAnswer();
+    }
+
+    [Fact]
+    public void Reset_wakes_the_station()
+    {
+        var silent = new FakeStation(new A50Protocol());
+        IStation? current = silent;
+        var reset = new FakeReset { IsOn = true, OnRun = () => { current = null; silent.Unplug(); } };
+        Start(() => current, reset: reset);
+        FishForMessage(m => m is HeadsetState.Unknown { Reason: "Station not found" });
+        AwaitCondition(() => LogLines("step 3, reset the USB port: started").Length == 1);
+        Assert.Single(LogLines("the station is no longer found. Last step: 3"));
+        Assert.True(silent.ControlWrites > 0); // the steps without admin rights come first
+
+        current = new FakeStation(new A50Protocol()) { Answer = Docked };
+        WaitForAnswer();
+        Assert.Equal(1, reset.Runs);
+        Assert.Empty(LogLines("ask the user"));
+    }
+
+    [Fact]
+    public void Reset_runs_once_until_the_station_answers()
+    {
+        var old = new FakeStation(new A50Protocol());
+        var replugged = new FakeStation(new A50Protocol()) { Path = "new" };
+        IStation current = old;
+        var reset = new FakeReset { IsOn = true, OnRun = () => { current = replugged; old.Unplug(); } };
+        Start(() => current, reset: reset);
+        WaitForReplug();
+        Assert.Equal(1, reset.Runs);
+
+        replugged.Answer = Docked;
+        WaitForAnswer();
+        replugged.Answer = null;
+        AwaitCondition(() => reset.Runs == 2);
+    }
+
+    [Fact]
+    public void Failed_reset_leads_to_the_request_to_the_user()
+    {
+        Start(() => new FakeStation(new A50Protocol()), reset: new FakeReset { IsOn = true, Fails = true });
+        WaitForReplug();
+        Assert.Single(LogLines("step 3, reset the USB port: failed, no task"));
+        Assert.Single(LogLines("step 4, ask the user"));
+    }
+
+    [Fact]
+    public void Reset_does_not_run_without_consent()
+    {
+        var reset = new FakeReset();
+        Start(() => new FakeStation(new A50Protocol()), reset: reset);
+        WaitForReplug();
+        Assert.Equal(0, reset.Runs);
+    }
+
+    [Fact]
+    public void Task_runs_only_the_reset_and_only_when_hopp_starts_it()
+    {
+        var task = System.Xml.Linq.XDocument.Parse(StationReset.TaskXml("S-1-5-21-1", @"C:\A & B\Hopp.exe")).Root!;
+        string Value(string name) => Assert.Single(task.Descendants(task.Name.Namespace + name)).Value;
+        Assert.Equal("S-1-5-21-1", Value("UserId"));
+        Assert.Equal(@"C:\A & B\Hopp.exe", Value("Command"));
+        Assert.Equal("--reset-station", Value("Arguments"));
+        Assert.Empty(task.Descendants(task.Name.Namespace + "Triggers"));
     }
 
     [Fact]

@@ -38,7 +38,7 @@ internal static partial class Program
         VelopackApp.Build()
             .SetAutoApplyOnStartup(false)
             .OnFirstRun(_ => firstRun = true)
-            .OnBeforeUninstallFastCallback(_ => CreateAutostart(new Log(LogFile)).Set(false))
+            .OnBeforeUninstallFastCallback(_ => OnUninstall(new Log(LogFile)))
             .Run();
 
         switch (args)
@@ -47,6 +47,10 @@ internal static partial class Program
                 return Run(firstRun, null);
             case [Updater.AfterUpdate, var output]:
                 return Run(false, output);
+            case [StationReset.Install or StationReset.Remove, var user]:
+                return StationReset.RunElevated(args[0], user);
+            case [StationReset.Reset]:
+                return StationReset.RunReset();
             case ["--once"]:
                 var state = OneTimeQuery.RunAsync(new HidStationFinder(), TimeSpan.FromSeconds(7)).GetAwaiter().GetResult();
                 Console.WriteLine(state.Describe());
@@ -67,6 +71,14 @@ internal static partial class Program
     // When installed this is ...\HoppApp\current\Hopp.exe; the path stays the same across updates.
     private static Autostart CreateAutostart(Log log) =>
         new(Name, Environment.ProcessPath!, () => Autostart.RemoveTask(Name), log);
+
+    private static void OnUninstall(Log log)
+    {
+        CreateAutostart(log).Set(false);
+        var reset = new StationReset(log);
+        // Velopack ends this call after 30 seconds. What stays without the consent of the user never starts by itself.
+        if (reset.IsOn) reset.SetAsync(false).Wait(TimeSpan.FromSeconds(25));
+    }
 
     /// <param name="afterUpdate"><see cref="Updater.Keep"/> or <see cref="Updater.Switch"/> after an update, otherwise null.</param>
     private static int Run(bool firstRun, string? afterUpdate)

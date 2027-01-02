@@ -42,6 +42,21 @@ internal sealed class FakeStation(HeadsetProtocol protocol) : IStation
     }
 }
 
+internal sealed class FakeReset : IStationReset
+{
+    public int Runs;
+    public volatile bool Fails;
+    public Action OnRun { get; init; } = () => { };
+    public bool IsOn { get; init; }
+    public Task RunAsync()
+    {
+        Interlocked.Increment(ref Runs);
+        if (Fails) return Task.FromException(new IOException("no task"));
+        OnRun();
+        return Task.CompletedTask;
+    }
+}
+
 internal sealed class FakeFinder(params IStation?[] results) : IStationFinder
 {
     private int _calls;

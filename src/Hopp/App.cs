@@ -38,7 +38,8 @@ internal sealed class App(
 
     private void Start(IClassicDesktopStyleApplicationLifetime desktop)
     {
-        var flyout = new FlyoutWindow(settings, _outputs, autostart, log);
+        var reset = new StationReset(log);
+        var flyout = new FlyoutWindow(settings, _outputs, autostart, reset, log);
         var left = new TaskbarBattery(settings, flyout.Toggle, log);
         flyout.IsLeft = left.Refresh;
         var tray = new TrayDisplay(this, settings, left, flyout.Toggle);
@@ -56,7 +57,7 @@ internal sealed class App(
         system.EventStream.Subscribe(
             system.ActorOf(Props.Create(() => new ErrorLogActor(log)), "errors"), typeof(Akka.Event.Error));
 
-        var station = Props.Create(() => new StationActor(new HidStationFinder(), new StationTimings(), log));
+        var station = Props.Create(() => new StationActor(new HidStationFinder(), new StationTimings(), reset, log));
         var audio = Props.Create(() => new AudioActor(_outputs, settings, TimeSpan.FromSeconds(10), log));
         // Hopp only restarts itself while the headset is off. That state has already been switched.
         bool? lastInUse = afterUpdate == Updater.Keep ? false : null;
